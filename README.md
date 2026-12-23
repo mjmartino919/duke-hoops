@@ -1,1 +1,9 @@
-# duke-hoops
+# Duke Hoops
+
+A phone-first app for Duke men's basketball: schedule, scores, live game stats, player and team stats, ACC standings and postgame press conferences. Personal project, not affiliated with Duke University or ESPN.
+
+- `index.html`, `app.css`, `app.js`: the whole app. There is no build step.
+- `data/pressers.json`: the press conference for each game. `scripts/update-pressers.mjs` adds new ones from YouTube.
+- `.github/workflows/site.yml`: publishes the app to GitHub Pages, and checks for new press conferences twice an hour from November to April.
+
+Scores and stats come from ESPN's public, unofficial JSON feeds, read directly by the browser.
