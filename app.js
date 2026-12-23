@@ -17,23 +17,25 @@ async function json(url){
 // Keeps a compact copy so the app opens instantly and still reads offline.
 async function load(key,ttl,fn){
   if(PREVIEW){ if(PREVIEW.cache[key]) return structuredClone(PREVIEW.cache[key]); throw Error('not in preview'); }
-  if(!mem[key]) try{ mem[key]=JSON.parse(localStorage.getItem('dh:'+key)); }catch{}
+  if(!mem[key]) try{ mem[key]=JSON.parse(localStorage.getItem('dh2:'+key)); }catch{}
   const m=mem[key];
   if(m&&Date.now()-m.t<ttl) return m.v;
   try{
     const v=await fn(); mem[key]={t:Date.now(),v};
-    try{ localStorage.setItem('dh:'+key,JSON.stringify(mem[key])); }catch{}
+    try{ localStorage.setItem('dh2:'+key,JSON.stringify(mem[key])); }catch{}
     return v;
   }catch(e){ if(m) return m.v; throw e; }
 }
 const tvOf=b=>(b||[]).map(x=>({n:x.media?.shortName||x.station||'',t:x.type?.shortName||''}))
   .filter(x=>x.n&&!/radio/i.test(x.t)&&!/ERADM|SXM/.test(x.n)).map(x=>x.n)[0]||'';
+const dash=r=>String(r||'').replace(/-/g,'–');
+const withConf=(all,conf)=>all?dash(all)+(conf?` (${dash(conf)})`:''):'';
 const rankOf=r=>r>0&&r<=25?r:0;
 function side(c){
-  const t=c.team, rec=(c.record||c.records||[]).find(r=>r.type==='total')||(c.record||c.records||[])[0];
+  const t=c.team, R=c.record||c.records||[], rec=k=>{ const x=R.find(r=>r.type===k); return x?x.displayValue||x.summary:''; };
   return {id:String(t.id),abbr:t.abbreviation,name:t.shortDisplayName||t.nickname||t.location,
     color:t.color||'',rank:rankOf(c.curatedRank?.current??c.rank),score:c.score?.displayValue??c.score??'',
-    rec:rec?(rec.displayValue||rec.summary):'',line:(c.linescores||[]).map(l=>l.displayValue),poss:!!c.possession};
+    rec:withConf(rec('total'),rec('vsconf')),line:(c.linescores||[]).map(l=>l.displayValue),poss:!!c.possession};
 }
 function gameOf(e,c){
   const s=c.status, T=s.type, h=c.competitors.find(x=>x.homeAway==='home'), a=c.competitors.find(x=>x!==h);
@@ -60,7 +62,6 @@ const summary=(id,ttl)=>load('g'+id,ttl,async()=>{
   g.team={}; if(g.state!=='pre') for(const t of j.boxscore?.teams||[]) g.team[t.team.id]=Object.fromEntries((t.statistics||[]).map(s=>[s.name,s.displayValue]));
   g.plays=(j.plays||[]).map(p=>({t:p.clock?.displayValue||'',q:p.period?.displayValue||'',x:p.text,s:!!p.scoringPlay,a:p.awayScore,h:p.homeScore,m:String(p.team?.id||'')}));
   const wp=j.winprobability?.at(-1); g.wp=wp?wp.homeWinPercentage:null;
-  g.recap=j.article?.headline&&g.done?j.article.headline:'';
   return g;
 });
 const players=year=>load('players',6e5,async()=>{
@@ -78,10 +79,15 @@ const standings=()=>load('acc',6e5,async()=>{
 });
 const wins=r=>+r.split('-')[0]||0;
 const pct=r=>{ const [w,l]=r.split('-').map(Number); return w+l?w/(w+l):.5; };
+// Every Division I team's current record. A big file, so only the Top 25 view asks for it.
+const records=()=>load('recs',6e5,async()=>{
+  const out={}, walk=n=>{ (n.standings?.entries||[]).forEach(e=>{ const d=k=>e.stats.find(x=>x.type===k)?.displayValue||''; out[e.team.id]=withConf(d('total'),d('vsconf')); }); (n.children||[]).forEach(walk); };
+  walk(await json(SITE+'v2/'+CBB+'standings')); return out;
+});
 const top25=()=>load('ap',6e5,async()=>{
   const j=await json(SITE+'site/v2/'+CBB+'rankings'), p=j.rankings.find(r=>r.type==='ap')||j.rankings[0];
   return {name:p.name,week:p.occurrence?.displayValue||'',rows:p.ranks.map(r=>({id:String(r.team.id),n:r.team.nickname||r.team.location,
-    now:r.current,was:r.previous,rec:r.recordSummary||'',pts:r.points,first:r.firstPlaceVotes||0}))};
+    now:r.current,was:r.previous,rec:r.recordSummary||''}))};
 });
 const pressers=()=>load('press',3e5,()=>json('data/pressers.json'));
 
@@ -89,6 +95,8 @@ const pressers=()=>load('press',3e5,()=>json('data/pressers.json'));
 const isDark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||
   (document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
 const pic=u=>PREVIEW?(PREVIEW.img[u]||''):u;
+// Flat cards in the theme set --card-logo:page, so logos there follow light or dark mode.
+const cardDark=()=>getComputedStyle(document.documentElement).getPropertyValue('--card-logo').trim()!=='page'||isDark();
 const logo=(id,dark=isDark(),cls='lg')=>id===DUKE?`<img class="${cls}" alt="" src="icons/duke${dark?'-white':''}.png">`:`<img class="${cls}" alt="" loading="lazy" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500${dark?'-dark':''}/${id}.png&w=160&h=160`))}" data-alt="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/${id}.png&w=160&h=160`))}">`;
 const face=id=>`<img alt="" loading="lazy" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/${id}.png&w=160&h=116`))}">`;
 document.addEventListener('error',e=>{ const i=e.target; if(i.tagName!=='IMG') return;
@@ -119,7 +127,7 @@ const live=g=>g.state==='in';
 const statusLine=g=>live(g)?`<span class="pulse"></span>${esc(g.detail)}`:g.state==='pre'?esc(dayName(g)):`${esc(g.detail)} · ${esc(fmt(g,{month:'short',day:'numeric'}))}`;
 
 function scoreFace(g){
-  const s=t=>`<div class="side">${logo(t.id,true,'')}<b>${t.rank?`<small style="display:inline;margin:0">${t.rank}</small> `:''}${esc(t.name)}<small>${esc(t.rec)}</small></b></div>`;
+  const s=t=>`<div class="side">${logo(t.id,cardDark(),'')}<b>${t.rank?`<small style="display:inline;margin:0">${t.rank}</small> `:''}${esc(t.name)}<small>${esc(t.rec)}</small></b></div>`;
   const lo=(a,b)=>g.done&&+a.score<+b.score?'lo':'';
   const mid=g.state==='pre'?`<div class="when">${esc(time(g))}<small>${esc(g.tv||'TV to be set')}</small></div>`
     :g.away.score===''?`<div class="when">${esc(g.detail)}</div>`
@@ -148,7 +156,7 @@ async function freshGames(){
   if(i>=0) try{ s.games[i]={...s.games[i],...pickCard(await summary(s.games[i].id,1e4))}; }catch{}
   return s;
 }
-const pickCard=g=>({state:g.state,done:g.done,detail:g.detail,home:g.home,away:g.away,last:g.plays.at(-1)?.x||''});
+const pickCard=g=>({state:g.state,done:g.done,detail:g.detail,home:g.home,away:g.away});
 const pressMap=async()=>Object.fromEntries((await pressers().catch(()=>[])).map(p=>[p.game,p]));
 
 /* ---------- screens ---------- */
@@ -157,18 +165,18 @@ const screens={
     const s=await freshGames(), G=s.games, on=G.find(live), next=G.find(g=>g.state==='pre'), last=G.filter(g=>g.done).at(-1);
     const soon=next&&+new Date(next.date)-+now()<18*36e5, stale=!last||+now()-+new Date(last.date)>72*36e5;
     const main=on||(next&&(soon||stale)?next:last)||next;
-    const [full,pm,pl]=await Promise.all([main?summary(main.id,on?1e4:6e5).catch(()=>main):null,pressMap(),players(s.year).catch(()=>null)]);
+    const [acc,full,pm,pl]=await Promise.all([standings().catch(()=>[]),main?summary(main.id,on?1e4:6e5).catch(()=>main):null,pressMap(),players(s.year).catch(()=>null)]);
     const rank=us(next||last||main||{home:{id:DUKE},away:{}}).rank;
-    let h=head('Duke',[s.record.replace('-','–'),rank?'No. '+rank:''].filter(Boolean).join(' · '));
+    let h=head('Duke',[withConf(s.record,acc.find(t=>t.id===DUKE)?.conf),rank?'No. '+rank:''].filter(Boolean).join(' · '));
     if(main){
-      const g={...main,...full,tv:main.tv||full.tv}, foot=on?g.plays?.at(-1)?.x:g.recap||[g.venue,g.city].filter(Boolean).join(', ');
-      h+=`<a class="hero" href="#game-${g.id}" style="${grad(g)}"><div class="st">${statusLine(g)}</div>${scoreFace(g)}${foot?`<footer>${esc(foot)}</footer>`:''}</a>`;
+      const g={...main,...full,tv:main.tv||full.tv};
+      h+=`<a class="hero" href="#game-${g.id}" style="${grad(g)}"><div class="st">${statusLine(g)}</div>${scoreFace(g)}</a>`;
     } else h+='<p class="note">The new schedule isn’t out yet.</p>';
     const up=G.filter(g=>g.state==='pre'&&g!==main).slice(0,3);
     if(last&&last!==main) h+=`<section><div class="sh"><h2>Last game</h2></div><div class="rows">${row(last)}</div></section>`;
     if(up.length) h+=`<section><div class="sh"><h2>Up next</h2><a href="#schedule">Full schedule</a></div><div class="rows">${up.map(row).join('')}</div></section>`;
     const pg=G.filter(g=>g.done&&pm[g.id]).at(-1);
-    if(pg) h+=`<section><div class="sh"><h2>Press conference</h2><a href="#press">All</a></div>${feature(pm[pg.id],pg)}</section>`;
+    if(pg) h+=`<section><div class="sh"><h2>Post-Game</h2><a href="#press">All</a></div>${feature(pm[pg.id],pg)}</section>`;
     if(pl?.rows.length) h+=`<section><div class="sh"><h2>Leaders</h2><a href="#stats">All stats</a></div><div class="lead">${[['avgPoints','points'],['avgRebounds','rebounds'],['avgAssists','assists']].map(([k,l])=>{
       const p=[...pl.rows].sort((a,b)=>b[k]-a[k])[0]; return `<div>${face(p.id)}<b class="num">${esc(p[k])}</b><span>${l}</span><strong>${esc(p.n)}</strong></div>`; }).join('')}</div></section>`;
     if(PREVIEW) h+=`<p class="foot">Preview with real data saved ${esc(now().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}. The finished app updates itself.</p>`;
@@ -176,13 +184,15 @@ const screens={
   },
 
   async schedule(){
-    const s=await freshGames(), by={};
+    const [s,acc]=await Promise.all([freshGames(),standings().catch(()=>[])]), by={};
+    // Conference tournament games are at neutral sites and don't count toward the conference record.
+    const inAcc=g=>!g.neutral&&acc.some(t=>t.id===them(g).id), tally=gs=>{ const d=gs.filter(g=>g.done), w=d.filter(won).length; return w+'-'+(d.length-w); };
     for(const g of s.games)(by[fmt(g,{month:'long',year:'numeric'})]??=[]).push(g);
     const next=s.games.find(g=>g.state!=='post');
-    let h=head('Schedule',s.record.replace('-','–')+' overall');
+    let h=head('Schedule',withConf(s.record,acc.find(t=>t.id===DUKE)?.conf));
     for(const [m,gs] of Object.entries(by)){
-      const d=gs.filter(g=>g.done), w=d.filter(won).length;
-      h+=`<div class="group" ${gs.includes(next)?'data-next':''}><div class="month">${esc(m.split(' ')[0])}<span class="num">${d.length?`${w}–${d.length-w}`:''}</span></div><div class="rows">${gs.map(row).join('')}</div></div>`;
+      const d=gs.some(g=>g.done);
+      h+=`<div class="group" ${gs.includes(next)?'data-next':''}><div class="month">${esc(m.split(' ')[0])}<span class="num">${d?withConf(tally(gs),acc.length?tally(gs.filter(inAcc)):''):''}</span></div><div class="rows">${gs.map(row).join('')}</div></div>`;
     }
     return {html:h,poll:s.games.some(maybeLive)?15e3:12e4,first(){ const n=view.querySelector('[data-next]'); if(n&&n!==view.querySelector('.group')) scrollTo(0,n.offsetTop); }};
   },
@@ -192,12 +202,12 @@ const screens={
     if(ui.standings==='acc'){
       const T=await standings();
       h+=`<table class="std"><thead><tr><th class="name">Team</th><th>ACC</th><th>Overall</th><th>Streak</th></tr></thead><tbody>${T.map((t,i)=>
-        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${i+1}</span>${logo(t.id,isDark(),'')}${esc(t.n)}</div></td><td>${esc(t.conf)}</td><td>${esc(t.all)}</td><td>${esc(t.strk)}</td></tr>`).join('')}</tbody></table><p class="foot">Ordered by conference record, then overall record. Official tiebreakers aren’t applied.</p>`;
+        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${i+1}</span>${logo(t.id,isDark(),'')}${esc(t.n)}</div></td><td>${esc(dash(t.conf))}</td><td>${esc(dash(t.all))}</td><td>${esc(t.strk)}</td></tr>`).join('')}</tbody></table><p class="foot">Ordered by conference record, then overall record. Official tiebreakers aren’t applied.</p>`;
     } else {
-      const P=await top25();
+      const [P,R]=await Promise.all([top25(),records().catch(()=>({}))]);
       const move=t=>!t.was||t.was>25?'<span class="up">New</span>':t.was===t.now?'<span class="dim">–</span>':t.was>t.now?`<span class="up" aria-label="Up ${t.was-t.now}">▲ ${t.was-t.now}</span>`:`<span class="dim" aria-label="Down ${t.now-t.was}">▼ ${t.now-t.was}</span>`;
       h+=`<table class="std"><thead><tr><th class="name">Team</th><th>Record</th><th>Change</th></tr></thead><tbody>${P.rows.map(t=>
-        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${t.now}</span>${logo(t.id,isDark(),'')}${esc(t.n)}${t.first?`<small>${t.first} first-place</small>`:''}</div></td><td>${esc(t.rec)}</td><td>${move(t)}</td></tr>`).join('')}</tbody></table><p class="foot">${esc(P.name)}, ${esc(P.week)}. Records are as of the poll. Change is from the week before.</p>`;
+        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${t.now}</span>${logo(t.id,isDark(),'')}${esc(t.n)}</div></td><td>${esc(R[t.id]||dash(t.rec))}</td><td>${move(t)}</td></tr>`).join('')}</tbody></table><p class="foot">${esc(P.name)}, ${esc(P.week)}. Change is from the week before.</p>`;
     }
     return {html:h,poll:6e5};
   },
@@ -218,7 +228,7 @@ const screens={
       const list=(name,xs)=>`<section><div class="sh"><h2>${name}</h2></div><dl class="kv">${xs.filter(x=>x[1]).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
       h+=list('Shooting',[['Field goal',t.fieldGoalPct+'%'],['Two-point',t.twoPointFieldGoalPct+'%'],['Three-point',t.threePointFieldGoalPct+'%'],['Free throw',t.freeThrowPct+'%'],['Threes made per game',t.avgThreePointFieldGoalsMade]])
         +list('Per game',[['Rebounds',t.avgRebounds],['Offensive rebounds',t.avgOffensiveRebounds],['Assists',t.avgAssists],['Turnovers',t.avgTurnovers],['Steals',t.avgSteals],['Blocks',t.avgBlocks]])
-        +list('Record',[['Overall',T.all],['ACC',T.conf],['Home',T.home],['Away',T.road],['Against ranked teams',T.ap],['Streak',T.strk]]);
+        +list('Record',[['Overall',withConf(T.all,T.conf)],['Home',dash(T.home)],['Away',dash(T.road)],['Against ranked teams',dash(T.ap)],['Streak',T.strk]]);
     }
     return {html:h,poll:6e5};
   },
@@ -226,8 +236,8 @@ const screens={
   async press(){
     const [s,pm]=await Promise.all([schedule(),pressMap()]);
     const L=s.games.filter(g=>g.done&&pm[g.id]).reverse();
-    let h=head('Press','Postgame press conferences');
-    if(!L.length) return {html:h+'<p class="note">Press conferences will show up here after games.</p>',poll:3e5};
+    let h=head('Post-Game',s.year-1+'–'+String(s.year).slice(2)+' season');
+    if(!L.length) return {html:h+'<p class="note">Post-game videos will show up here after games.</p>',poll:3e5};
     h+=feature(pm[L[0].id],L[0])+`<div class="press" style="margin-top:22px">${L.slice(1).map(g=>{ const p=pm[g.id];
       return `<button data-video="${esc(p.video)}" data-title="${esc(pressTitle(g))}">${thumb(p)}<div><h3>${esc(pressTitle(g))}</h3><p>${esc(pressSub(p,g))}</p></div></button>`; }).join('')}</div>`;
     return {html:h,poll:3e5};
@@ -256,7 +266,7 @@ function gameSummary(g,p){
     if(g.wp!=null){ const a=Math.min(99,Math.max(1,Math.round((1-g.wp)*100))); h+=`<section><div class="sh"><h2>Win probability</h2></div><div class="tm"><span>${esc(A.name)}</span><span>${esc(H.name)}</span></div>${duel([['',a+'%',100-a+'%',a,100-a]],g)}</section>`; }
     const r=g.plays.slice(-4).reverse(); if(r.length) h+=`<section><div class="sh"><h2>Latest</h2></div>${r.map(x=>play(x,g)).join('')}</section>`;
   }
-  if(p&&g.done) h+=`<section><div class="sh"><h2>Press conference</h2></div>${feature(p,g)}</section>`;
+  if(p&&g.done) h+=`<section><div class="sh"><h2>Post-Game</h2></div>${feature(p,g)}</section>`;
   const top=(t,l)=>{ const b=g.box[t.id]; if(!b) return null; const i=b.labels.indexOf(l); return b.rows.map(r=>[+r.v[i]||0,r.n]).sort((x,y)=>y[0]-x[0])[0]; };
   const L=[['PTS','Points'],['REB','Rebounds'],['AST','Assists']].map(([k,l])=>[l,top(A,k),top(H,k)]).filter(x=>x[1]&&x[2]);
   if(L.length) h+=`<section><div class="sh"><h2>Leaders</h2></div><div class="duo">${L.map(([l,a,b])=>`<div><div><b class="num">${a[0]}</b><span>${esc(a[1])}</span></div><em>${l}</em><div><b class="num">${b[0]}</b><span>${esc(b[1])}</span></div></div>`).join('')}</div></section>`;
@@ -290,6 +300,7 @@ function gamePlays(g){
 }
 
 /* ---------- running it ---------- */
+try{ for(const k of Object.keys(localStorage)) if(k.startsWith('dh:')) localStorage.removeItem(k); }catch{}   // saved by an older version
 const parse=()=>{ const h=location.hash.slice(1), m=h.match(/^game-(\d+)$/); return m?['game',m[1]]:[screens[h]&&h!=='game'?h:'home']; };
 async function draw(fresh){
   const [name,arg]=parse(), my=++seq; clearTimeout(timer);

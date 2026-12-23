@@ -23,7 +23,7 @@ jobs:
             git commit -qam "Add press conference" && git push && echo "changed=1" >> "$GITHUB_OUTPUT"
           fi
       - if: github.event_name != 'schedule' || steps.c.outputs.changed
-        run: mkdir _site && cp -r index.html app.css app.js sw.js manifest.webmanifest icons data _site/
+        run: mkdir _site && cp -r index.html app.css theme.css app.js sw.js manifest.webmanifest icons fonts data _site/
       - if: github.event_name != 'schedule' || steps.c.outputs.changed
         uses: actions/upload-pages-artifact@v3
         with: {name: 'site-${{ github.run_attempt }}'}
