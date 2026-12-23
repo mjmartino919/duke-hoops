@@ -92,8 +92,7 @@ const top25=()=>load('ap',6e5,async()=>{
 const pressers=()=>load('press',3e5,()=>json('data/pressers.json'));
 
 /* ---------- helpers ---------- */
-const isDark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||
-  (document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
+const isDark=()=>document.documentElement.dataset.theme==='dark';
 const pic=u=>PREVIEW?(PREVIEW.img[u]||''):u;
 // Flat cards in the theme set --card-logo:page, so logos there follow light or dark mode.
 const cardDark=()=>getComputedStyle(document.documentElement).getPropertyValue('--card-logo').trim()!=='page'||isDark();
@@ -143,12 +142,14 @@ function row(g){
   return `<a href="#game-${g.id}"><div class="day">${d}<b class="num">${n}</b></div>${logo(o.id)}<div><div class="opp"><span>${prep(g)}</span> ${o.rank?`<sup>${o.rank}</sup>`:''}${esc(o.name)}</div><div class="sub">${esc(where)}</div></div><div class="res">${res}</div></a>`;
 }
 const backBar='<button class="back in" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Duke</button>';
-const head=(t,s)=>`<header class="top"><div><h1>${t}</h1>${s?`<p>${esc(s)}</p>`:''}</div>${logo(DUKE,isDark(),'')}</header>`;
+const themeButton=()=>`<button class="mode" data-theme-switch aria-label="Switch to ${isDark()?'light':'dark'} theme"><svg viewBox="0 0 24 24">${isDark()?'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>':'<path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/>'}</svg></button>`;
+const head=(t,s,tools='')=>`<header class="top"><div><h1>${t}</h1>${s?`<p>${esc(s)}</p>`:''}</div>${tools}${logo(DUKE,isDark(),'')}</header>`;
 const seg=(key,opts)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-ui="${key}" data-v="${v}" aria-pressed="${ui[key]===v}">${esc(l)}</button>`).join('')}</div>`;
-const thumb=(p,big)=>`<span class="th"><img alt="" loading="lazy" src="${esc(pic(`https://i.ytimg.com/vi/${p.video}/${big?'hq720':'mqdefault'}.jpg`))}" data-alt="${esc(pic(`https://i.ytimg.com/vi/${p.video}/mqdefault.jpg`))}">${p.length?`<i>${esc(p.length)}</i>`:''}</span>`;
+const still=(p,w)=>p.source==='GoDuke'?`https://cdn.jwplayer.com/v2/media/${p.video}/poster.jpg?width=${w}`:`https://i.ytimg.com/vi/${p.video}/${w>320?'hq720':'mqdefault'}.jpg`;
+const thumb=(p,big)=>`<span class="th"><img alt="" loading="lazy" src="${esc(pic(still(p,big?720:320)))}" data-alt="${esc(pic(still(p,320)))}">${p.length?`<i>${esc(p.length)}</i>`:''}</span>`;
 const pressTitle=g=>`After ${won(g)?'beating':'the loss to'} ${them(g).name}`;
 const pressSub=(p,g)=>`${won(g)?'W':'L'} ${us(g).score}–${them(g).score} · ${fmt(g,{month:'short',day:'numeric'})}`;
-const feature=(p,g,title)=>`<button class="feat" data-video="${esc(p.video)}" data-title="${esc(pressTitle(g))}">${thumb(p,true)}<h3>${esc(title||pressTitle(g))}</h3><p>${esc(pressSub(p,g))} · ${esc(p.source)}</p></button>`;
+const feature=(p,g,title)=>`<button class="feat" data-video="${esc(g.id)}">${thumb(p,true)}<h3>${esc(title||pressTitle(g))}</h3><p>${esc(pressSub(p,g))} · ${esc(p.source)}</p></button>`;
 // A game that should be under way, even if the schedule feed is slow to say so.
 const maybeLive=g=>live(g)||(!g.done&&g.state!=='post'&&!g.tbd&&+now()>+new Date(g.date)-6e5&&+now()<+new Date(g.date)+144e5);
 async function freshGames(){
@@ -167,7 +168,7 @@ const screens={
     const main=on||(next&&(soon||stale)?next:last)||next;
     const [acc,full,pm,pl]=await Promise.all([standings().catch(()=>[]),main?summary(main.id,on?1e4:6e5).catch(()=>main):null,pressMap(),players(s.year).catch(()=>null)]);
     const rank=us(next||last||main||{home:{id:DUKE},away:{}}).rank;
-    let h=head('Duke',[withConf(s.record,acc.find(t=>t.id===DUKE)?.conf),rank?'No. '+rank:''].filter(Boolean).join(' · '));
+    let h=head('Duke',[withConf(s.record,acc.find(t=>t.id===DUKE)?.conf),rank?'No. '+rank:''].filter(Boolean).join(' · '),themeButton());
     if(main){
       const g={...main,...full,tv:main.tv||full.tv};
       h+=`<a class="hero" href="#game-${g.id}" style="${grad(g)}"><div class="st">${statusLine(g)}</div>${scoreFace(g)}</a>`;
@@ -239,7 +240,7 @@ const screens={
     let h=head('Post-Game',s.year-1+'–'+String(s.year).slice(2)+' season');
     if(!L.length) return {html:h+'<p class="note">Post-game videos will show up here after games.</p>',poll:3e5};
     h+=feature(pm[L[0].id],L[0])+`<div class="press" style="margin-top:22px">${L.slice(1).map(g=>{ const p=pm[g.id];
-      return `<button data-video="${esc(p.video)}" data-title="${esc(pressTitle(g))}">${thumb(p)}<div><h3>${esc(pressTitle(g))}</h3><p>${esc(pressSub(p,g))}</p></div></button>`; }).join('')}</div>`;
+      return `<button data-video="${esc(g.id)}">${thumb(p)}<div><h3>${esc(pressTitle(g))}</h3><p>${esc(pressSub(p,g))}</p></div></button>`; }).join('')}</div>`;
     return {html:h,poll:3e5};
   },
 
@@ -325,19 +326,29 @@ let inApp=0;
 addEventListener('scroll',()=>{ if(location.hash===route&&!/game|stats/.test(route)&&!view.querySelector('.skel')) scrollPos[route]=scrollY; },{passive:true});
 addEventListener('hashchange',()=>{ inApp++; go(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) draw(); else clearTimeout(timer); });
-matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>draw());
+// Starts light. The choice is remembered on this phone; index.html applies it before the first paint.
+function setTheme(t){
+  document.documentElement.dataset.theme=t; $('meta[name=theme-color]').content=t==='dark'?'#111111':'#ffffff';
+  try{ localStorage.setItem('dh-theme',t); }catch{}
+  draw();
+}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-ui],[data-back],[data-retry],[data-video],[data-close],#tabs a'); if(!b) return;
+  const b=e.target.closest('[data-ui],[data-back],[data-retry],[data-video],[data-theme-switch],[data-close],#tabs a'); if(!b) return;
   if(b.dataset.ui){ ui[b.dataset.ui]=b.dataset.v; draw(); }
   else if('back' in b.dataset){ if(inApp) history.back(); else location.hash='home'; }
   else if('retry' in b.dataset) draw(true);
   else if('close' in b.dataset) $('#player').close();
-  else if(b.dataset.video) watch(b.dataset.video,b.dataset.title);
+  else if(b.dataset.video) watch(b.dataset.video);
+  else if('themeSwitch' in b.dataset) setTheme(isDark()?'light':'dark');
   else if(b.hash){ delete scrollPos[b.hash]; if(b.hash===location.hash||(!location.hash&&b.hash==='#home')){ e.preventDefault(); scrollTo({top:0,behavior:'smooth'}); } }
 });
-function watch(id,title){
-  const d=$('#player'), url='https://www.youtube.com/watch?v='+encodeURIComponent(id);
-  d.innerHTML=`<header><h3>${esc(title)}</h3><button data-close>Done</button></header>${PREVIEW?`<p>Video plays right here in the finished app. This preview can only link to it.</p>`:`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="${esc(title)}"></iframe>`}<p><a href="${url}" target="_blank" rel="noopener">Open in YouTube</a></p>`;
+async function watch(game){
+  const p=(await pressMap())[game], g=(await schedule()).games.find(x=>x.id===game); if(!p||!g) return;
+  const d=$('#player'), v=encodeURIComponent(p.video), title=pressTitle(g), own=p.source==='GoDuke';
+  const url=own?'https://goduke.com/watch/?Archive='+encodeURIComponent(p.page)+'&type=Archive':'https://www.youtube.com/watch?v='+v;
+  d.innerHTML=`<header><h3>${esc(title)}</h3><button data-close>Done</button></header>${own
+    ?`<video controls autoplay playsinline poster="${esc(still(p,720))}"><source src="https://cdn.jwplayer.com/manifests/${v}.m3u8" type="application/vnd.apple.mpegurl">${p.mp4?`<source src="${esc(p.mp4)}" type="video/mp4">`:''}</video>`
+    :`<iframe src="https://www.youtube-nocookie.com/embed/${v}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="${esc(title)}"></iframe>`}<p><a href="${esc(url)}" target="_blank" rel="noopener">${own?'Open on GoDuke.com':'Open in YouTube'}</a></p>`;
   d.showModal();
 }
 $('#player').addEventListener('close',e=>e.target.innerHTML='');

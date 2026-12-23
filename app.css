@@ -29,6 +29,9 @@ img{display:block}
 .top{display:flex;align-items:center;gap:12px;padding:22px var(--pad) 16px}
 .top h1{font-size:32px;line-height:1.05;font-weight:750;letter-spacing:-.025em}
 .top p{color:var(--dim);font-size:15px;margin-top:4px}
+.mode{margin-left:auto;width:44px;height:44px;display:grid;place-items:center;color:var(--dim)}
+.mode svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mode+img{margin-left:0!important}
 .top img{width:44px;height:44px;margin-left:auto}
 
 section{margin-top:34px}
@@ -176,6 +179,7 @@ dl{margin:0}
 /* video */
 dialog{border:0;padding:0;margin:auto;width:min(100vw,900px);max-width:none;background:none;color:#fff}
 dialog::backdrop{background:rgb(0 0 0/.92)}
+dialog video{display:block;width:100%;aspect-ratio:16/9;background:#000}
 dialog iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
 dialog header{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:0 16px 12px}
 dialog h3{font-size:16px;font-weight:600}
