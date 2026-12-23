@@ -26,6 +26,8 @@ jobs:
         run: mkdir _site && cp -r index.html app.css app.js sw.js manifest.webmanifest icons data _site/
       - if: github.event_name != 'schedule' || steps.c.outputs.changed
         uses: actions/upload-pages-artifact@v3
+        with: {name: 'site-${{ github.run_attempt }}'}
       - id: d
         if: github.event_name != 'schedule' || steps.c.outputs.changed
         uses: actions/deploy-pages@v4
+        with: {artifact_name: 'site-${{ github.run_attempt }}'}
