@@ -23,7 +23,10 @@ jobs:
             git commit -qam "Add press conference" && git push && echo "changed=1" >> "$GITHUB_OUTPUT"
           fi
       - if: github.event_name != 'schedule' || steps.c.outputs.changed
-        run: mkdir _site && cp -r index.html app.css theme.css app.js sw.js manifest.webmanifest icons fonts data _site/
+        run: |
+          mkdir _site && cp -r index.html app.css theme.css app.js sw.js manifest.webmanifest icons fonts data _site/
+          # A new address per version, so browsers don't pair a new page with an old script
+          sed -i -E "s/(app\.css|theme\.css|app\.js)\"/\1?v=${GITHUB_SHA::8}\"/" _site/index.html
       - if: github.event_name != 'schedule' || steps.c.outputs.changed
         uses: actions/upload-pages-artifact@v3
         with: {name: 'site-${{ github.run_attempt }}'}
