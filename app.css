@@ -118,6 +118,9 @@ tr.me td{color:var(--accent);font-weight:700}
 .std td.name{max-width:none}.std td.name div{display:flex;align-items:center;gap:10px}.std td.name img{width:24px;height:24px}
 .std .pos{width:20px;text-align:right;font-weight:400;color:var(--dim)}
 
+.up{color:var(--accent)}.std td.name small{margin-left:0}
+.back.in{color:var(--accent);margin-bottom:-14px}
+
 /* stat lists */
 .big{display:grid;grid-template-columns:repeat(3,1fr);padding:4px 16px 14px}
 .big div{text-align:center}.big b{display:block;font-size:34px;font-weight:750;letter-spacing:-.035em;line-height:1.1}

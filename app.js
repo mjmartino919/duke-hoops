@@ -6,7 +6,7 @@ const PREVIEW=window.PREVIEW||null;               // saved copy of the feeds, on
 const $=s=>document.querySelector(s), view=$('#view');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>PREVIEW?new Date(PREVIEW.at):new Date();
-const ui={stats:'players',game:'summary',box:'duke',plays:'scoring',sort:'avgPoints'};
+const ui={stats:'players',standings:'acc',game:'summary',box:'duke',plays:'scoring',sort:'avgPoints'};
 const mem={}, scrollPos={};
 let route='', timer, seq=0;
 
@@ -78,13 +78,18 @@ const standings=()=>load('acc',6e5,async()=>{
 });
 const wins=r=>+r.split('-')[0]||0;
 const pct=r=>{ const [w,l]=r.split('-').map(Number); return w+l?w/(w+l):.5; };
+const top25=()=>load('ap',6e5,async()=>{
+  const j=await json(SITE+'site/v2/'+CBB+'rankings'), p=j.rankings.find(r=>r.type==='ap')||j.rankings[0];
+  return {name:p.name,week:p.occurrence?.displayValue||'',rows:p.ranks.map(r=>({id:String(r.team.id),n:r.team.nickname||r.team.location,
+    now:r.current,was:r.previous,rec:r.recordSummary||'',pts:r.points,first:r.firstPlaceVotes||0}))};
+});
 const pressers=()=>load('press',3e5,()=>json('data/pressers.json'));
 
 /* ---------- helpers ---------- */
 const isDark=()=>getComputedStyle(document.documentElement).colorScheme==='dark'||
   (document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches);
 const pic=u=>PREVIEW?(PREVIEW.img[u]||''):u;
-const logo=(id,dark=isDark(),cls='lg')=>`<img class="${cls}" alt="" loading="lazy" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500${dark?'-dark':''}/${id}.png&w=160&h=160`))}" data-alt="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/${id}.png&w=160&h=160`))}">`;
+const logo=(id,dark=isDark(),cls='lg')=>id===DUKE?`<img class="${cls}" alt="" src="icons/duke${dark?'-white':''}.png">`:`<img class="${cls}" alt="" loading="lazy" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500${dark?'-dark':''}/${id}.png&w=160&h=160`))}" data-alt="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/${id}.png&w=160&h=160`))}">`;
 const face=id=>`<img alt="" loading="lazy" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/${id}.png&w=160&h=116`))}">`;
 document.addEventListener('error',e=>{ const i=e.target; if(i.tagName!=='IMG') return;
   if(i.dataset.alt&&i.src!==i.dataset.alt){ i.src=i.dataset.alt; delete i.dataset.alt; } else i.style.visibility='hidden'; },true);
@@ -129,6 +134,7 @@ function row(g){
   const where=g.neutral?(g.city||'Neutral site'):(g.venue||g.city);
   return `<a href="#game-${g.id}"><div class="day">${d}<b class="num">${n}</b></div>${logo(o.id)}<div><div class="opp"><span>${prep(g)}</span> ${o.rank?`<sup>${o.rank}</sup>`:''}${esc(o.name)}</div><div class="sub">${esc(where)}</div></div><div class="res">${res}</div></a>`;
 }
+const backBar='<button class="back in" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Duke</button>';
 const head=(t,s)=>`<header class="top"><div><h1>${t}</h1>${s?`<p>${esc(s)}</p>`:''}</div>${logo(DUKE,isDark(),'')}</header>`;
 const seg=(key,opts)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-ui="${key}" data-v="${v}" aria-pressed="${ui[key]===v}">${esc(l)}</button>`).join('')}</div>`;
 const thumb=(p,big)=>`<span class="th"><img alt="" loading="lazy" src="${esc(pic(`https://i.ytimg.com/vi/${p.video}/${big?'hq720':'mqdefault'}.jpg`))}" data-alt="${esc(pic(`https://i.ytimg.com/vi/${p.video}/mqdefault.jpg`))}">${p.length?`<i>${esc(p.length)}</i>`:''}</span>`;
@@ -181,29 +187,38 @@ const screens={
     return {html:h,poll:s.games.some(maybeLive)?15e3:12e4,first(){ const n=view.querySelector('[data-next]'); if(n&&n!==view.querySelector('.group')) scrollTo(0,n.offsetTop); }};
   },
 
+  async standings(){
+    let h=head('Standings',ui.standings==='acc'?'Atlantic Coast Conference':'AP poll')+seg('standings',[['acc','ACC'],['top','Top 25']]);
+    if(ui.standings==='acc'){
+      const T=await standings();
+      h+=`<table class="std"><thead><tr><th class="name">Team</th><th>ACC</th><th>Overall</th><th>Streak</th></tr></thead><tbody>${T.map((t,i)=>
+        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${i+1}</span>${logo(t.id,isDark(),'')}${esc(t.n)}</div></td><td>${esc(t.conf)}</td><td>${esc(t.all)}</td><td>${esc(t.strk)}</td></tr>`).join('')}</tbody></table><p class="foot">Ordered by conference record, then overall record. Official tiebreakers aren’t applied.</p>`;
+    } else {
+      const P=await top25();
+      const move=t=>!t.was||t.was>25?'<span class="up">New</span>':t.was===t.now?'<span class="dim">–</span>':t.was>t.now?`<span class="up" aria-label="Up ${t.was-t.now}">▲ ${t.was-t.now}</span>`:`<span class="dim" aria-label="Down ${t.now-t.was}">▼ ${t.now-t.was}</span>`;
+      h+=`<table class="std"><thead><tr><th class="name">Team</th><th>Record</th><th>Change</th></tr></thead><tbody>${P.rows.map(t=>
+        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${t.now}</span>${logo(t.id,isDark(),'')}${esc(t.n)}${t.first?`<small>${t.first} first-place</small>`:''}</div></td><td>${esc(t.rec)}</td><td>${move(t)}</td></tr>`).join('')}</tbody></table><p class="foot">${esc(P.name)}, ${esc(P.week)}. Records are as of the poll. Change is from the week before.</p>`;
+    }
+    return {html:h,poll:6e5};
+  },
+
   async stats(){
     const s=await schedule();
-    let h=head('Stats',s.year-1+'–'+String(s.year).slice(2)+' season')+seg('stats',[['players','Players'],['team','Team'],['acc','ACC']]);
-    if(ui.stats==='acc'){
-      const T=await standings();
-      h+=`<div class="scroll"><table class="std"><thead><tr><th class="name">Team</th><th>ACC</th><th>Overall</th><th>Streak</th></tr></thead><tbody>${T.map((t,i)=>
-        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${i+1}</span>${logo(t.id,isDark(),'')}${esc(t.n)}</div></td><td>${esc(t.conf)}</td><td>${esc(t.all)}</td><td>${esc(t.strk)}</td></tr>`).join('')}</tbody></table></div><p class="foot">Ordered by conference record, then overall record. Official tiebreakers aren’t applied.</p>`;
+    let h=backBar+head('Stats',s.year-1+'–'+String(s.year).slice(2)+' season')+seg('stats',[['players','Players'],['team','Team']]);
+    const P=await players(s.year);
+    if(ui.stats==='players'){
+      const cols=[['avgPoints','PTS'],['avgRebounds','REB'],['avgAssists','AST'],['avgSteals','STL'],['avgBlocks','BLK'],['avgTurnovers','TO'],['fieldGoalPct','FG%'],['threePointFieldGoalPct','3P%'],['freeThrowPct','FT%'],['avgMinutes','MIN'],['gamesPlayed','GP']];
+      const R=[...P.rows].sort((a,b)=>b[ui.sort]-a[ui.sort]);
+      h+=`<div class="scroll" data-keep="players"><table><thead><tr><th class="name">Per game</th>${cols.map(([k,l])=>`<th ${ui.sort===k?'aria-sort="descending"':''}><button data-ui="sort" data-v="${k}">${l}</button></th>`).join('')}</tr></thead><tbody>${R.map(p=>
+        `<tr><td class="name">${esc(p.n)}<small>${esc(p.p)}</small></td>${cols.map(([k])=>`<td class="${ui.sort===k?'hot':''}">${esc(p[k]??'–')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="foot">Tap a column to sort. Swipe for more.</p>`;
     } else {
-      const P=await players(s.year);
-      if(ui.stats==='players'){
-        const cols=[['avgPoints','PTS'],['avgRebounds','REB'],['avgAssists','AST'],['avgSteals','STL'],['avgBlocks','BLK'],['avgTurnovers','TO'],['fieldGoalPct','FG%'],['threePointFieldGoalPct','3P%'],['freeThrowPct','FT%'],['avgMinutes','MIN'],['gamesPlayed','GP']];
-        const R=[...P.rows].sort((a,b)=>b[ui.sort]-a[ui.sort]);
-        h+=`<div class="scroll" data-keep="players"><table><thead><tr><th class="name">Per game</th>${cols.map(([k,l])=>`<th ${ui.sort===k?'aria-sort="descending"':''}><button data-ui="sort" data-v="${k}">${l}</button></th>`).join('')}</tr></thead><tbody>${R.map(p=>
-          `<tr><td class="name">${esc(p.n)}<small>${esc(p.p)}</small></td>${cols.map(([k])=>`<td class="${ui.sort===k?'hot':''}">${esc(p[k]??'–')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="foot">Tap a column to sort. Swipe for more.</p>`;
-      } else {
-        const t=P.team, T=(await standings().catch(()=>[])).find(x=>x.id===DUKE)||{};
-        const margin=T.pf&&T.opp?(T.pf-T.opp).toFixed(1):'';
-        h+=`<div class="big num"><div><b>${esc(t.avgPoints)}</b><span>Points</span></div><div><b>${esc(T.opp||'–')}</b><span>Allowed</span></div><div><b>${margin>0?'+':''}${esc(margin||'–')}</b><span>Margin</span></div></div>`;
-        const list=(name,xs)=>`<section><div class="sh"><h2>${name}</h2></div><dl class="kv">${xs.filter(x=>x[1]).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
-        h+=list('Shooting',[['Field goal',t.fieldGoalPct+'%'],['Two-point',t.twoPointFieldGoalPct+'%'],['Three-point',t.threePointFieldGoalPct+'%'],['Free throw',t.freeThrowPct+'%'],['Threes made per game',t.avgThreePointFieldGoalsMade]])
-          +list('Per game',[['Rebounds',t.avgRebounds],['Offensive rebounds',t.avgOffensiveRebounds],['Assists',t.avgAssists],['Turnovers',t.avgTurnovers],['Steals',t.avgSteals],['Blocks',t.avgBlocks]])
-          +list('Record',[['Overall',T.all],['ACC',T.conf],['Home',T.home],['Away',T.road],['Against ranked teams',T.ap],['Streak',T.strk]]);
-      }
+      const t=P.team, T=(await standings().catch(()=>[])).find(x=>x.id===DUKE)||{};
+      const margin=T.pf&&T.opp?(T.pf-T.opp).toFixed(1):'';
+      h+=`<div class="big num"><div><b>${esc(t.avgPoints)}</b><span>Points</span></div><div><b>${esc(T.opp||'–')}</b><span>Allowed</span></div><div><b>${margin>0?'+':''}${esc(margin||'–')}</b><span>Margin</span></div></div>`;
+      const list=(name,xs)=>`<section><div class="sh"><h2>${name}</h2></div><dl class="kv">${xs.filter(x=>x[1]).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
+      h+=list('Shooting',[['Field goal',t.fieldGoalPct+'%'],['Two-point',t.twoPointFieldGoalPct+'%'],['Three-point',t.threePointFieldGoalPct+'%'],['Free throw',t.freeThrowPct+'%'],['Threes made per game',t.avgThreePointFieldGoalsMade]])
+        +list('Per game',[['Rebounds',t.avgRebounds],['Offensive rebounds',t.avgOffensiveRebounds],['Assists',t.avgAssists],['Turnovers',t.avgTurnovers],['Steals',t.avgSteals],['Blocks',t.avgBlocks]])
+        +list('Record',[['Overall',T.all],['ACC',T.conf],['Home',T.home],['Away',T.road],['Against ranked teams',T.ap],['Streak',T.strk]]);
     }
     return {html:h,poll:6e5};
   },
@@ -292,11 +307,11 @@ async function draw(fresh){
 function go(){
   const [name]=parse(); route=location.hash;
   if(name==='game'){ ui.game='summary'; ui.box='duke'; }
-  document.querySelectorAll('#tabs a').forEach(a=>a.hash==='#'+name?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.querySelectorAll('#tabs a').forEach(a=>a.hash==='#'+(name==='stats'?'home':name)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   draw(true);
 }
 let inApp=0;
-addEventListener('scroll',()=>{ if(location.hash===route&&!/game/.test(route)&&!view.querySelector('.skel')) scrollPos[route]=scrollY; },{passive:true});
+addEventListener('scroll',()=>{ if(location.hash===route&&!/game|stats/.test(route)&&!view.querySelector('.skel')) scrollPos[route]=scrollY; },{passive:true});
 addEventListener('hashchange',()=>{ inApp++; go(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) draw(); else clearTimeout(timer); });
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>draw());
