@@ -100,6 +100,8 @@ section{margin-top:34px}
 /* segmented */
 .seg{display:flex;background:var(--card);border-radius:11px;padding:3px;margin:0 16px 18px}
 .seg button{flex:1;min-height:38px;border-radius:9px;font-size:15px;font-weight:550;color:var(--dim)}
+.seg a{flex:1;min-height:38px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:15px;font-weight:550;color:var(--dim)}
+.seg svg{width:9px;height:9px;fill:none;stroke:currentColor;stroke-width:1.4}
 .seg [aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgb(0 0 0/.1)}
 
 /* tables */

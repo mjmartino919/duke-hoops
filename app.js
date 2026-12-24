@@ -140,7 +140,7 @@ function row(g){
 }
 const backBar='<button class="back in" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Duke</button>';
 const head=(t,s)=>`<header class="top"><div><h1>${t}</h1>${s?`<p>${esc(s)}</p>`:''}</div>${logo(DUKE,'')}</header>`;
-const seg=(key,opts)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-ui="${key}" data-v="${v}" aria-pressed="${ui[key]===v}">${esc(l)}</button>`).join('')}</div>`;
+const seg=(key,opts,extra='')=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-ui="${key}" data-v="${v}" aria-pressed="${ui[key]===v}">${esc(l)}</button>`).join('')}${extra}</div>`;
 const still=(p,w)=>p.source==='GoDuke'?`https://cdn.jwplayer.com/v2/media/${p.video}/poster.jpg?width=${w}`:`https://i.ytimg.com/vi/${p.video}/${w>320?'hq720':'mqdefault'}.jpg`;
 const thumb=(p,big)=>`<span class="th"><img alt="" loading="lazy" src="${esc(pic(still(p,big?720:320)))}" data-alt="${esc(pic(still(p,320)))}">${p.length?`<i>${esc(p.length)}</i>`:''}</span>`;
 const pressTitle=g=>them(g).name;
@@ -196,7 +196,7 @@ const screens={
   },
 
   async standings(){
-    let h=head('Standings',ui.standings==='acc'?'Atlantic Coast Conference':'AP Top 25')+seg('standings',[['acc','ACC'],['top','Top 25']]);
+    let h=head('Standings',ui.standings==='acc'?'Atlantic Coast Conference':'AP Top 25')+seg('standings',[['acc','ACC'],['top','Top 25']],'<a href="https://kenpom.com/" target="_blank" rel="noopener" aria-label="KenPom, opens kenpom.com">KenPom<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 8 8 2M3.5 2H8v4.5"/></svg></a>');
     if(ui.standings==='acc'){
       const T=await standings();
       h+=`<table class="std"><thead><tr><th class="name">Team</th><th>ACC</th><th>Overall</th><th>Streak</th></tr></thead><tbody>${T.map((t,i)=>
