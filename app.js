@@ -92,11 +92,8 @@ const top25=()=>load('ap',6e5,async()=>{
 const pressers=()=>load('press',3e5,()=>json('data/pressers.json'));
 
 /* ---------- helpers ---------- */
-const isDark=()=>document.documentElement.dataset.theme==='dark';
 const pic=u=>PREVIEW?(PREVIEW.img[u]||''):u;
-// Flat cards in the theme set --card-logo:page, so logos there follow light or dark mode.
-const cardDark=()=>getComputedStyle(document.documentElement).getPropertyValue('--card-logo').trim()!=='page'||isDark();
-const logo=(id,dark=isDark(),cls='lg')=>id===DUKE?`<img class="${cls}" alt="" src="icons/duke${dark?'-white':''}.png">`:`<img class="${cls}" alt="" loading="lazy" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500${dark?'-dark':''}/${id}.png&w=160&h=160`))}" data-alt="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/${id}.png&w=160&h=160`))}">`;
+const logo=(id,cls='lg')=>`<img class="${cls}" alt="" loading="lazy" src="${id===DUKE?'icons/duke.png':esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/${id}.png&w=160&h=160`))}">`;
 const face=id=>`<img alt="" loading="lazy" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/${id}.png&w=160&h=116`))}">`;
 document.addEventListener('error',e=>{ const i=e.target; if(i.tagName!=='IMG') return;
   if(i.dataset.alt&&i.src!==i.dataset.alt){ i.src=i.dataset.alt; delete i.dataset.alt; } else i.style.visibility='hidden'; },true);
@@ -126,7 +123,7 @@ const live=g=>g.state==='in';
 const statusLine=g=>live(g)?`<span class="pulse"></span>${esc(g.detail)}`:g.state==='pre'?esc(dayName(g)):`${esc(g.detail)} · ${esc(fmt(g,{month:'short',day:'numeric'}))}`;
 
 function scoreFace(g){
-  const s=t=>`<div class="side">${logo(t.id,cardDark(),'')}<b>${t.rank?`<small style="display:inline;margin:0">${t.rank}</small> `:''}${esc(t.name)}<small>${esc(t.rec)}</small></b></div>`;
+  const s=t=>`<div class="side">${logo(t.id,'')}<b>${t.rank?`<small style="display:inline;margin:0">${t.rank}</small> `:''}${esc(t.name)}<small>${esc(t.rec)}</small></b></div>`;
   const lo=(a,b)=>g.done&&+a.score<+b.score?'lo':'';
   const mid=g.state==='pre'?`<div class="when">${esc(time(g))}<small>${esc(g.tv||'TV to be set')}</small></div>`
     :g.away.score===''?`<div class="when">${esc(g.detail)}</div>`
@@ -142,12 +139,11 @@ function row(g){
   return `<a href="#game-${g.id}"><div class="day">${d}<b class="num">${n}</b></div>${logo(o.id)}<div><div class="opp"><span>${prep(g)}</span> ${o.rank?`<sup>${o.rank}</sup>`:''}${esc(o.name)}</div><div class="sub">${esc(where)}</div></div><div class="res">${res}</div></a>`;
 }
 const backBar='<button class="back in" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Duke</button>';
-const themeButton=()=>`<button class="mode" data-theme-switch aria-label="Switch to ${isDark()?'light':'dark'} theme"><svg viewBox="0 0 24 24">${isDark()?'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>':'<path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2z"/>'}</svg></button>`;
-const head=(t,s,tools='')=>`<header class="top"><div><h1>${t}</h1>${s?`<p>${esc(s)}</p>`:''}</div>${tools}${logo(DUKE,isDark(),'')}</header>`;
+const head=(t,s)=>`<header class="top"><div><h1>${t}</h1>${s?`<p>${esc(s)}</p>`:''}</div>${logo(DUKE,'')}</header>`;
 const seg=(key,opts)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-ui="${key}" data-v="${v}" aria-pressed="${ui[key]===v}">${esc(l)}</button>`).join('')}</div>`;
 const still=(p,w)=>p.source==='GoDuke'?`https://cdn.jwplayer.com/v2/media/${p.video}/poster.jpg?width=${w}`:`https://i.ytimg.com/vi/${p.video}/${w>320?'hq720':'mqdefault'}.jpg`;
 const thumb=(p,big)=>`<span class="th"><img alt="" loading="lazy" src="${esc(pic(still(p,big?720:320)))}" data-alt="${esc(pic(still(p,320)))}">${p.length?`<i>${esc(p.length)}</i>`:''}</span>`;
-const pressTitle=g=>`After ${won(g)?'beating':'the loss to'} ${them(g).name}`;
+const pressTitle=g=>them(g).name;
 const pressSub=(p,g)=>`${won(g)?'W':'L'} ${us(g).score}–${them(g).score} · ${fmt(g,{month:'short',day:'numeric'})}`;
 const feature=(p,g,title)=>`<button class="feat" data-video="${esc(g.id)}">${thumb(p,true)}<h3>${esc(title||pressTitle(g))}</h3><p>${esc(pressSub(p,g))} · ${esc(p.source)}</p></button>`;
 // A game that should be under way, even if the schedule feed is slow to say so.
@@ -168,7 +164,7 @@ const screens={
     const main=on||(next&&(soon||stale)?next:last)||next;
     const [acc,full,pm,pl]=await Promise.all([standings().catch(()=>[]),main?summary(main.id,on?1e4:6e5).catch(()=>main):null,pressMap(),players(s.year).catch(()=>null)]);
     const rank=us(next||last||main||{home:{id:DUKE},away:{}}).rank;
-    let h=head('Duke',[withConf(s.record,acc.find(t=>t.id===DUKE)?.conf),rank?'No. '+rank:''].filter(Boolean).join(' · '),themeButton());
+    let h=head('Duke MBB',[withConf(s.record,acc.find(t=>t.id===DUKE)?.conf),rank?'No. '+rank:''].filter(Boolean).join(' · '));
     if(main){
       const g={...main,...full,tv:main.tv||full.tv};
       h+=`<a class="hero" href="#game-${g.id}" style="${grad(g)}"><div class="st">${statusLine(g)}</div>${scoreFace(g)}</a>`;
@@ -190,25 +186,26 @@ const screens={
     const inAcc=g=>!g.neutral&&acc.some(t=>t.id===them(g).id), tally=gs=>{ const d=gs.filter(g=>g.done), w=d.filter(won).length; return w+'-'+(d.length-w); };
     for(const g of s.games)(by[fmt(g,{month:'long',year:'numeric'})]??=[]).push(g);
     const next=s.games.find(g=>g.state!=='post');
-    let h=head('Schedule',withConf(s.record,acc.find(t=>t.id===DUKE)?.conf));
+    const conf=acc.find(t=>t.id===DUKE)?.conf;
+    let h=head('Schedule',s.year-1+'–'+String(s.year).slice(2)+' season')+`<div class="pin num"><b>${esc(dash(s.record))} <span>Overall</span></b>${conf?`<b>${esc(dash(conf))} <span>ACC</span></b>`:''}</div>`;
     for(const [m,gs] of Object.entries(by)){
       const d=gs.some(g=>g.done);
       h+=`<div class="group" ${gs.includes(next)?'data-next':''}><div class="month">${esc(m.split(' ')[0])}<span class="num">${d?withConf(tally(gs),acc.length?tally(gs.filter(inAcc)):''):''}</span></div><div class="rows">${gs.map(row).join('')}</div></div>`;
     }
-    return {html:h,poll:s.games.some(maybeLive)?15e3:12e4,first(){ const n=view.querySelector('[data-next]'); if(n&&n!==view.querySelector('.group')) scrollTo(0,n.offsetTop); }};
+    return {html:h,poll:s.games.some(maybeLive)?15e3:12e4,first(){ const n=view.querySelector('[data-next]'); if(n&&n!==view.querySelector('.group')) {const p=view.querySelector('.pin');scrollTo(0,n.offsetTop-p.offsetHeight-parseFloat(getComputedStyle(p).top))}; }};
   },
 
   async standings(){
-    let h=head('Standings',ui.standings==='acc'?'Atlantic Coast Conference':'AP poll')+seg('standings',[['acc','ACC'],['top','Top 25']]);
+    let h=head('Standings',ui.standings==='acc'?'Atlantic Coast Conference':'AP Top 25')+seg('standings',[['acc','ACC'],['top','Top 25']]);
     if(ui.standings==='acc'){
       const T=await standings();
       h+=`<table class="std"><thead><tr><th class="name">Team</th><th>ACC</th><th>Overall</th><th>Streak</th></tr></thead><tbody>${T.map((t,i)=>
-        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${i+1}</span>${logo(t.id,isDark(),'')}${esc(t.n)}</div></td><td>${esc(dash(t.conf))}</td><td>${esc(dash(t.all))}</td><td>${esc(t.strk)}</td></tr>`).join('')}</tbody></table><p class="foot">Ordered by conference record, then overall record. Official tiebreakers aren’t applied.</p>`;
+        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${i+1}</span>${logo(t.id,'')}${esc(t.n)}</div></td><td>${esc(dash(t.conf))}</td><td>${esc(dash(t.all))}</td><td>${esc(t.strk)}</td></tr>`).join('')}</tbody></table><p class="foot">Ordered by conference record, then overall record. Official tiebreakers aren’t applied.</p>`;
     } else {
       const [P,R]=await Promise.all([top25(),records().catch(()=>({}))]);
       const move=t=>!t.was||t.was>25?'<span class="up">New</span>':t.was===t.now?'<span class="dim">–</span>':t.was>t.now?`<span class="up" aria-label="Up ${t.was-t.now}">▲ ${t.was-t.now}</span>`:`<span class="dim" aria-label="Down ${t.now-t.was}">▼ ${t.now-t.was}</span>`;
       h+=`<table class="std"><thead><tr><th class="name">Team</th><th>Record</th><th>Change</th></tr></thead><tbody>${P.rows.map(t=>
-        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${t.now}</span>${logo(t.id,isDark(),'')}${esc(t.n)}</div></td><td>${esc(R[t.id]||dash(t.rec))}</td><td>${move(t)}</td></tr>`).join('')}</tbody></table><p class="foot">${esc(P.name)}, ${esc(P.week)}. Change is from the week before.</p>`;
+        `<tr class="${t.id===DUKE?'me':''}"><td class="name"><div><span class="pos">${t.now}</span>${logo(t.id,'')}${esc(t.n)}</div></td><td>${esc(R[t.id]||dash(t.rec))}</td><td>${move(t)}</td></tr>`).join('')}</tbody></table><p class="foot">${esc(P.name)}, ${esc(P.week)}. Change is from the week before.</p>`;
     }
     return {html:h,poll:6e5};
   },
@@ -275,12 +272,12 @@ function gameSummary(g,p){
   if(a&&b){
     const S=[['Field goal %','fieldGoalPct'],['Three-point %','threePointFieldGoalPct'],['Free throw %','freeThrowPct'],['Rebounds','totalRebounds'],['Offensive rebounds','offensiveRebounds'],['Assists','assists'],['Turnovers','turnovers',1],['Steals','steals'],['Blocks','blocks'],['Points in the paint','pointsInPaint'],['Fast break points','fastBreakPoints'],['Largest lead','largestLead']]
       .filter(([,k])=>a[k]!=null&&b[k]!=null).map(([l,k,low])=>[l,a[k],b[k],+a[k],+b[k],low]);
-    h+=`<section><div class="sh"><h2>Team stats</h2></div><div class="tm"><span>${logo(A.id,isDark(),'')}${esc(A.name)}</span><span>${esc(H.name)}${logo(H.id,isDark(),'')}</span></div>${duel(S,g)}</section>`;
+    h+=`<section><div class="sh"><h2>Team stats</h2></div><div class="tm"><span>${logo(A.id,'')}${esc(A.name)}</span><span>${esc(H.name)}${logo(H.id,'')}</span></div>${duel(S,g)}</section>`;
   }
   return h;
 }
 // Away on the left, home on the right, matching the score above.
-const barTint=t=>isDuke(t)?'var(--accent)':isDark()?'#a5a5ad':'#8b9099';
+const barTint=t=>isDuke(t)?'var(--accent)':'#8b9099';
 const duel=(S,g)=>`<div class="cmp">${S.map(([l,x,y,a,b,low])=>{ const m=/%/.test(l)||l===''?100:Math.max(a,b,1), w=low?a<b:a>b, v=low?b<a:b>a;
   return `<div><p><b class="${w?'w':''}">${esc(x)}</b><span>${l}</span><b class="${v?'w':''}">${esc(y)}</b></p><div class="b"><i><u style="width:${a/m*100}%;--c:${barTint(g.away)}"></u></i><i><u style="width:${b/m*100}%;--c:${barTint(g.home)}"></u></i></div></div>`; }).join('')}</div>`;
 function gameBox(g){
@@ -292,7 +289,7 @@ function gameBox(g){
   const sec=n=>`<tr class="sec"><td class="name">${n}</td><td colspan="${want.length}"></td></tr>`;
   return h+`<div class="scroll" data-keep="box"><table><thead><tr><th class="name"></th>${want.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${sec('Starters')}${b.rows.filter(r=>r.s).map(tr).join('')}${sec('Bench')}${b.rows.filter(r=>!r.s).map(tr).join('')}${b.totals.length?`<tr><td class="name">Total</td>${ix.map(i=>`<td class="hot">${esc(b.totals[i])}</td>`).join('')}</tr>`:''}</tbody></table></div>`;
 }
-const play=(p,g)=>`<div class="play ${p.s?'s':''}"><time>${esc(p.t)}</time>${p.m?logo(p.m,isDark(),''):'<span></span>'}<span>${esc(p.x)}</span><b>${p.s?`${esc(p.a)}–${esc(p.h)}`:''}</b></div>`;
+const play=(p,g)=>`<div class="play ${p.s?'s':''}"><time>${esc(p.t)}</time>${p.m?logo(p.m,''):'<span></span>'}<span>${esc(p.x)}</span><b>${p.s?`${esc(p.a)}–${esc(p.h)}`:''}</b></div>`;
 function gamePlays(g){
   const P=g.plays.filter(p=>ui.plays==='all'||p.s).reverse(); let q='',h=seg('plays',[['scoring','Scoring'],['all','All plays']]);
   if(!P.length) return h+'<p class="note">No plays yet.</p>';
@@ -301,7 +298,7 @@ function gamePlays(g){
 }
 
 /* ---------- running it ---------- */
-try{ for(const k of Object.keys(localStorage)) if(k.startsWith('dh:')) localStorage.removeItem(k); }catch{}   // saved by an older version
+try{ for(const k of Object.keys(localStorage)) if(k.startsWith('dh:')||k==='dh-theme') localStorage.removeItem(k); }catch{}   // saved by an older version
 const parse=()=>{ const h=location.hash.slice(1), m=h.match(/^game-(\d+)$/); return m?['game',m[1]]:[screens[h]&&h!=='game'?h:'home']; };
 async function draw(fresh){
   const [name,arg]=parse(), my=++seq; clearTimeout(timer);
@@ -326,20 +323,13 @@ let inApp=0;
 addEventListener('scroll',()=>{ if(location.hash===route&&!/game|stats/.test(route)&&!view.querySelector('.skel')) scrollPos[route]=scrollY; },{passive:true});
 addEventListener('hashchange',()=>{ inApp++; go(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) draw(); else clearTimeout(timer); });
-// Starts light. The choice is remembered on this phone; index.html applies it before the first paint.
-function setTheme(t){
-  document.documentElement.dataset.theme=t; $('meta[name=theme-color]').content=t==='dark'?'#111111':'#ffffff';
-  try{ localStorage.setItem('dh-theme',t); }catch{}
-  draw();
-}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-ui],[data-back],[data-retry],[data-video],[data-theme-switch],[data-close],#tabs a'); if(!b) return;
+  const b=e.target.closest('[data-ui],[data-back],[data-retry],[data-video],[data-close],#tabs a'); if(!b) return;
   if(b.dataset.ui){ ui[b.dataset.ui]=b.dataset.v; draw(); }
   else if('back' in b.dataset){ if(inApp) history.back(); else location.hash='home'; }
   else if('retry' in b.dataset) draw(true);
   else if('close' in b.dataset) $('#player').close();
   else if(b.dataset.video) watch(b.dataset.video);
-  else if('themeSwitch' in b.dataset) setTheme(isDark()?'light':'dark');
   else if(b.hash){ delete scrollPos[b.hash]; if(b.hash===location.hash||(!location.hash&&b.hash==='#home')){ e.preventDefault(); scrollTo({top:0,behavior:'smooth'}); } }
 });
 async function watch(game){

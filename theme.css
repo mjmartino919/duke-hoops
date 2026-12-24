@@ -1,8 +1,8 @@
 /* Editorial theme: black on white, serif headlines, flat score cards.
-   Loaded after app.css. Remove its link in index.html to go back to the original look. */
+   Loaded after app.css. */
 @font-face{font-family:"Libre Franklin";font-weight:400 800;font-display:swap;src:url(fonts/libre-franklin.woff2) format("woff2")}
 @font-face{font-family:"Newsreader";font-weight:500 600;font-display:swap;src:url(fonts/newsreader.woff2) format("woff2")}
-:root{--bg:light-dark(#fff,#111);--card:light-dark(#f3f3f1,#1e1e1e);--ink:light-dark(#121212,#f2f2f0);--dim:light-dark(#696966,#a0a09c);--line:light-dark(#dededa,#303030);--accent:light-dark(#00539b,#6fb2f2);--bar:light-dark(rgb(255 255 255/.95),rgb(17 17 17/.94));--card-logo:page}
+:root{--bg:#fff;--card:#f3f3f1;--ink:#121212;--dim:#696966;--line:#dededa;--accent:#00539b;--bar:rgb(255 255 255/.95)}
 body{font-family:"Libre Franklin",sans-serif}
 :is(.top h1,.sh h2,.feat h3,.press h3){font-family:"Newsreader",Georgia,serif;letter-spacing:-.015em}
 .top h1{font-size:40px;font-weight:600}
@@ -17,7 +17,7 @@ body{font-family:"Libre Franklin",sans-serif}
 .score{font-weight:700;letter-spacing:-.05em}
 .score .lo{opacity:.45}
 :is(.th,.lead div){border-radius:4px}
-.month{border-bottom:2px solid var(--ink);margin-inline:var(--pad);padding-inline:0;background:var(--bg)}
+.month{border-bottom:1px solid var(--line);margin-inline:var(--pad);padding-inline:0}
 .seg{background:none;border-radius:0;border-bottom:1px solid var(--line);padding:0;margin-inline:var(--pad)}
 .seg [aria-pressed=true]{background:none;box-shadow:inset 0 -3px var(--ink);border-radius:0;font-weight:700}
 
