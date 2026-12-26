@@ -187,7 +187,7 @@ const screens={
     const main=on||next||last;                     // the next game takes over as soon as one ends
     const [acc,full,pm,pl]=await Promise.all([standings().catch(()=>[]),main?summary(main.id,on?1e4:6e5).catch(()=>main):null,pressMap(),players(s.year).catch(()=>null)]);
     const rank=us(next||last||main||{home:{id:DUKE},away:{}}).rank;
-    let h=head('Duke MBB',[withConf(s.record,acc.find(t=>t.id===DUKE)?.conf),rank?'No. '+rank:''].filter(Boolean).join(' · '));
+    let h=head('Duke MBB',withConf(s.record,acc.find(t=>t.id===DUKE)?.conf),(rank?`<b class="rk num">No. ${rank}</b>`:'')+logo(DUKE,''));
     if(main){
       const g={...main,...full,tv:main.tv||full.tv};
       h+=`<a class="hero" href="#game-${g.id}" style="${grad(g)}"><div class="st">${statusLine(g)}</div>${scoreFace(g)}</a>`;

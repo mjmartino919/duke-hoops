@@ -31,6 +31,7 @@ img{display:block}
 .top h1{font-size:32px;line-height:1.05;font-weight:750;letter-spacing:-.025em}
 .top p{color:var(--dim);font-size:15px;margin-top:4px}
 .top img{width:44px;height:44px;margin-left:auto}
+.top .rk{margin-left:auto;font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}.rk+img{margin-left:0}
 
 section{margin-top:34px}
 .sh{display:flex;align-items:baseline;justify-content:space-between;padding:0 var(--pad) 8px}
