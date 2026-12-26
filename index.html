@@ -22,9 +22,10 @@
 <style>
 /* Opening screen: Cameron Indoor Stadium. Drawn by the script at the top of the body. */
 #splash{position:fixed;inset:0;z-index:50;overflow:hidden;background:var(--bg);touch-action:none;
-  --bg:#00539b;--line:#fff;--rail:rgb(255 255 255/.3);--hem:#8fb6d9;--floor:#00478a;--court:rgb(255 255 255/.55)}
+  --bg:#00539b;--line:#fff;--rail:rgb(255 255 255/.3);--hem:#8fb6d9;--floor:#00478a}
 #splash svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#splash .rail{fill:none;stroke:var(--rail);stroke-width:1.5}
+#splash .rail{fill:none;stroke:var(--rail);stroke-width:1.5;transform-origin:195px 0;animation:rail .9s .15s cubic-bezier(.9,0,1,.6) both}
+#splash .floor{animation:shade .7s .15s both}
 #splash .bar{fill:none;stroke:var(--line);stroke-linejoin:round;stroke-dasharray:1 2}
 #splash .mark{transform-box:fill-box;transform-origin:50% 50%;transform:scale(0)}
 
@@ -33,6 +34,8 @@
 #splash .bar{animation:draw .3s ease-out both}
 @keyframes drop{0%{transform:translateY(-130px);opacity:0}1%{opacity:1}100%{transform:none}}
 @keyframes hold{from{transform:translateY(130px)}to{transform:none}}
+@keyframes rail{from{transform:scaleX(0)}}
+@keyframes shade{from{opacity:0}}
 @keyframes draw{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0}}
 
 /* leaving: center court grows to white, then clears to the app */
@@ -46,24 +49,24 @@
 </style>
 <link rel="preload" href="fonts/libre-franklin.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Still shown by iOS while the app opens; made by scripts/launch-stills.mjs -->
-<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-3/1320x2868.png">
-<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-3/1260x2736.png">
-<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-3/1206x2622.png">
-<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-3/1290x2796.png">
-<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-3/1179x2556.png">
-<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-3/1170x2532.png">
-<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-3/1284x2778.png">
-<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-3/1125x2436.png">
-<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-3/1242x2688.png">
-<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="icons/launch-3/828x1792.png">
-<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="icons/launch-3/750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:440px) and (device-height:956px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-4/1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width:420px) and (device-height:912px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-4/1260x2736.png">
+<link rel="apple-touch-startup-image" media="(device-width:402px) and (device-height:874px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-4/1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-4/1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-4/1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-4/1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-4/1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-4/1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3) and (orientation:portrait)" href="icons/launch-4/1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="icons/launch-4/828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2) and (orientation:portrait)" href="icons/launch-4/750x1334.png">
 </head>
 <body>
 <script id="splash-code">
 // Opening screen: Cameron Indoor Stadium, shown once each time the app is opened. It lives in this
 // file, not its own, so the court is in the first thing painted and never blinks in late.
-// The first frame (empty arena) matches the stills in icons/launch-3, which iOS shows
-// before any page can run. If the rail or floor changes, run scripts/launch-stills.mjs.
+// The first frame is plain Duke blue, and so are the stills in icons/launch-4 that iOS shows
+// before any page can run. Every line draws itself in after that, so nothing in the still can flicker.
 {
 const L=(...p)=>'M'+p.map(a=>a.join(' ')).join('L');
 // ---- banners
@@ -102,12 +105,21 @@ const quad=(k,a,b)=>L([px(-k,a),a],[px(k,a),a],[px(k,b),b],[px(-k,b),b])+'Z';
 // 3-point line: 22 ft 1.75 in from the rim, 21 ft 8 in at the corners; 1 ft across = .0408
 const foot=(x,d)=>{const y=470+1/(1/162-d*.0000609);return [+px(x*.0408,y).toFixed(1),+y.toFixed(1)]};
 const three=(()=>{const R=22.15,c=21.67,a0=Math.acos(c/R),p=[foot(-c,0)];
- for(let i=0;i<=40;i++){const a=Math.PI-a0-(Math.PI-2*a0)*i/40;p.push(foot(R*Math.cos(a),5.25+R*Math.sin(a)))}
- return L(...p,foot(c,0))})();
-const floor=`<rect x="-2000" y="${F}" width="4390" height="2000" fill="var(--bg)"/>
- <path d="${quad(1.02,F+10,1400)}" fill="var(--floor)"/>
+ for(let i=0;i<=20;i++){const a=Math.PI-a0-(Math.PI-2*a0)*i/40;p.push(foot(R*Math.cos(a),5.25+R*Math.sin(a)))}
+ return L(...p)})();   // left half, corner to top
+// The court draws while the banners and basket do, from the baseline toward midcourt. Each line is its
+// left half and a mirrored copy, so both sides move together.
+const far='cubic-bezier(.9,0,1,.6)';   // for lines that run off the screen, so the part in view isn't over in a blink
+const both=(at,time,d,ease='ease-in-out')=>{const p=`<path class="bar" pathLength="1" stroke-linecap="round" style="animation:draw ${time}s ${at}s ${ease} both" d="${d}"/>`;return p+`<g transform="matrix(-1 0 0 1 390 0)">${p}</g>`};
+const court=both(.15,1.1,L([195,F+10],[px(-1.02,F+10),F+10],[px(-1.02,1400),1400]),far)
+ +both(.5,.6,L([px(-.32,F+10),F+10],[px(-.32,664),664],[195,664]))
+ +both(.5,.9,three)
+ +both(1.05,.35,`M${px(-.2,664)} 664A${.2*194} 12 0 0 0 195 676`)
+ +both(1.2,.7,'M195 712A122 50 0 0 0 195 812')
+ +both(1.6,.9,'M73 762H-2000',far);
+const floor=`<path class="floor" d="${quad(1.02,F+10,1400)}" fill="var(--floor)"/>
  <path d="${quad(.32,F+10,664)}" fill="var(--bg)"/>
- <g fill="none" stroke="var(--court)" stroke-width="2"><path d="${quad(1.02,F+10,1400)}${quad(.32,F+10,664)}${three}M-2000 762H2390"/><ellipse cx="195" cy="762" rx="122" ry="50" fill="var(--floor)"/><path d="M${px(-.2,664)} 664a${.2*194} 12 0 0 0 ${.4*194} 0"/></g>`;
+ <g opacity=".55" stroke-width="2">${court}</g>`;
 const mark=`<ellipse class="mark" cx="195" cy="762" rx="122" ry="50" fill="#fff"/>`;   // grows to white as the screen leaves
 const scene=`<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMax meet"><path class="rail" d="M-2000 ${Y-6}H2390"/>${floor}${hoop}${banners}${mark}</svg>`;
 const sp=document.createElement('div'), theme=document.querySelector('meta[name=theme-color]');
