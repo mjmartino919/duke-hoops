@@ -52,6 +52,9 @@ let seen; try{ seen=sessionStorage.splash; sessionStorage.splash=1; }catch{}
 if(seen) sp.remove();   // a reload, not a fresh open
 else{
   sp.innerHTML=scene; theme.content='#00539b';
+  // From the home screen, iOS starts the page below the status bar but draws the launch still
+  // over the whole screen. Size the scene to the screen, from the bottom up, so the two line up.
+  if(navigator.standalone&&innerWidth===screen.width) sp.firstChild.style.cssText=`top:auto;height:${screen.height}px`;
   let left=false;
   const leave=()=>{ if(left) return; left=true; sp.classList.add('out'); setTimeout(()=>theme.content='#ffffff',430); setTimeout(()=>sp.remove(),750); };
   setTimeout(leave,3100); sp.addEventListener('click',leave);
