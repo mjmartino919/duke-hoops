@@ -10,11 +10,11 @@ const out=new URL('icons/launch/',root); mkdirSync(out,{recursive:true});
 const b=await chromium.launch();
 for(const [w,h,r] of SIZES){
   const p=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:r});
-  await p.setContent(`<meta name="theme-color"><style>body{margin:0}${read('splash.css')}#splash :is(.ban,.hoop,.mark){display:none}</style><div id="splash"></div>`);
+  await p.setContent(`<meta name="theme-color"><style>body{margin:0}${read('splash.css')}#splash :is(.ban,.hoop){display:none}</style><div id="splash"></div>`);
   await p.addScriptTag({content:read('splash.js')});
   const f=`${w*r}x${h*r}.png`;
   await p.screenshot({path:new URL(f,out).pathname});
-  console.log(`<link rel="apple-touch-startup-image" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:${r}) and (orientation:portrait)" href="icons/launch/${f}">`);
+  console.log(`<link rel="apple-touch-startup-image" media="(device-width:${w}px) and (device-height:${h}px) and (-webkit-device-pixel-ratio:${r}) and (orientation:portrait)" href="icons/launch/${f}?v=2">`);
   await p.close();
 }
 await b.close();
