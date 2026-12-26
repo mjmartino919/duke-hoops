@@ -266,7 +266,7 @@ const screens={
 
   async nba(){
     const P=await alumni();
-    let h=head('League Devils',P.length+' former Duke players in the NBA','<img class="lg-nba" alt="NBA" src="icons/nba.png">')+seg('nba',[['games','Games'],['results','Results'],['stats','Stats']]);
+    let h=head('The League','','<img class="lg-nba" alt="NBA" src="icons/nba.png">')+seg('nba',[['games','Games'],['results','Results'],['stats','Stats']]);
     if(ui.nba==='stats'){
       const cols=[['avgPoints','PTS'],['avgRebounds','REB'],['avgAssists','AST'],['avgSteals','STL'],['avgBlocks','BLK'],['fieldGoalPct','FG%'],['threePointFieldGoalPct','3P%'],['freeThrowPct','FT%'],['avgMinutes','MIN'],['gamesPlayed','GP']];
       const R=[...P].sort((a,b)=>(+b.s[ui.nsort]||-1)-(+a.s[ui.nsort]||-1));
@@ -317,7 +317,7 @@ const screens={
   }
 };
 
-/* ---------- League Devils: Duke in the NBA ---------- */
+/* ---------- The League: Duke in the NBA ---------- */
 const nlogo=(ab,cls='')=>`<img class="${cls}" alt="" loading="lazy" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${ab.toLowerCase()}.png&w=160&h=160`))}">`;
 const nface=id=>`<img class="nface" alt="" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=240&h=174`))}">`;
 const inj=p=>/day/i.test(p.out)?'Day to day':p.out;
