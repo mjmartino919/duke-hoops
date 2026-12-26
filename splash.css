@@ -19,7 +19,9 @@
 
 /* leaving: center court grows to white, then clears to the app */
 #splash.out{pointer-events:none;animation:gone .22s .45s both}
-#splash.out .mark{animation:none;transition:transform .5s cubic-bezier(.6,0,.85,.4);transform:scale(14,34)}
-#splash.out image{opacity:0;transition:opacity .15s}
+#splash.out .mark{animation:grow .5s cubic-bezier(.6,0,.85,.4) both}
+#splash.out image{animation:fade .15s both}
+@keyframes grow{from{transform:none}to{transform:scale(14,34)}}
+@keyframes fade{to{opacity:0}}
 @keyframes gone{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){#splash *{animation:none!important;transition:none!important}#splash.out .mark{transform:none}#splash.out{animation:gone .3s both}}
+@media(prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash.out{animation:gone .3s both}}
