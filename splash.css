@@ -1,0 +1,25 @@
+/* Opening screen: Cameron Indoor Stadium. Drawn by splash.js. */
+#splash{position:fixed;inset:0;z-index:50;overflow:hidden;background:var(--bg);touch-action:none;
+  --bg:#00539b;--line:#fff;--roof:rgb(255 255 255/.3);--hem:#8fb6d9;--floor:#00478a;--court:rgb(255 255 255/.55)}
+#splash svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#splash .roof{fill:none;stroke:var(--roof);stroke-width:1.5}
+#splash .bar{fill:none;stroke:var(--line);stroke-linecap:round;stroke-linejoin:round}
+#splash text{fill:#121212;text-anchor:middle;font-family:"Libre Franklin",sans-serif;font-weight:700}
+#splash :is(.ban,.net){transform-box:fill-box;transform-origin:50% 0}
+#splash .mark{transform-box:fill-box;transform-origin:50% 50%}
+
+#splash .ban{animation:unfurl .75s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(.15s + var(--i)*.11s)}
+#splash .hoop{animation:lower 1s .55s cubic-bezier(.22,.9,.3,1) both}
+#splash .net{animation:net .7s 1.25s ease-out both}
+#splash .mark{animation:mark .6s 1.25s cubic-bezier(.2,.9,.25,1) both}
+@keyframes unfurl{0%{transform:scaleY(0)}60%{transform:scaleY(1.03) skewX(1.6deg)}80%{transform:skewX(-.8deg)}100%{transform:none}}
+@keyframes lower{from{transform:translateY(-640px)}to{transform:none}}
+@keyframes net{0%{transform:scaleY(1)}30%{transform:scaleY(1.22) skewX(4deg)}60%{transform:scaleY(.92) skewX(-3deg)}100%{transform:none}}
+@keyframes mark{from{transform:scale(0)}to{transform:none}}
+
+/* leaving: center court grows to white, then clears to the app */
+#splash.out{pointer-events:none;animation:gone .22s .45s both}
+#splash.out .mark{animation:none;transition:transform .5s cubic-bezier(.6,0,.85,.4);transform:scale(14,34)}
+#splash.out image{opacity:0;transition:opacity .15s}
+@keyframes gone{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#splash *{animation:none!important;transition:none!important}#splash.out .mark{transform:none}#splash.out{animation:gone .3s both}}
