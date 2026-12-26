@@ -2,7 +2,7 @@
    Data: ESPN's public JSON feeds (read straight from the phone) and data/pressers.json. */
 {
 const DUKE='150', SITE='https://site.api.espn.com/apis/', CBB='sports/basketball/mens-college-basketball/';
-const SOCIAL='';                                  // address the Social tab opens. The tab stays hidden while this is empty.
+const SOCIAL='https://www.threads.com/@dukembb';   // address the Social tab opens. The tab is hidden when this is empty.
 const PREVIEW=window.PREVIEW||null;               // saved copy of the feeds, only in the preview build
 const $=s=>document.querySelector(s), view=$('#view');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
