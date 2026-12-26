@@ -19,3 +19,5 @@
 @keyframes grow{from{transform:scale(0)}to{transform:scale(14,34)}}
 @keyframes gone{to{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}#splash.out{animation:gone .3s both}}
+/* over 10px tall, or iOS ignores it when choosing the color behind the clock */
+#edge{position:fixed;inset:0 0 auto;height:16px;z-index:51;background:#fff;pointer-events:none}
