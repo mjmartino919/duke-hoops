@@ -2,11 +2,12 @@
    Data: ESPN's public JSON feeds (read straight from the phone) and data/pressers.json. */
 {
 const DUKE='150', SITE='https://site.api.espn.com/apis/', CBB='sports/basketball/mens-college-basketball/';
+const SOCIAL='';                                  // address the Social tab opens. The tab stays hidden while this is empty.
 const PREVIEW=window.PREVIEW||null;               // saved copy of the feeds, only in the preview build
 const $=s=>document.querySelector(s), view=$('#view');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const now=()=>PREVIEW?new Date(PREVIEW.at):new Date();
-const ui={stats:'players',standings:'acc',game:'summary',box:'duke',plays:'scoring',sort:'avgPoints'};
+const ui={stats:'players',standings:'acc',game:'summary',box:'duke',plays:'scoring',sort:'avgPoints',nba:'games',nsort:'avgPoints'};
 const mem={}, scrollPos={};
 let route='', timer, seq=0;
 
@@ -89,6 +90,29 @@ const top25=()=>load('ap',6e5,async()=>{
   return {name:p.name,week:p.occurrence?.displayValue||'',rows:p.ranks.map(r=>({id:String(r.team.id),n:r.team.nickname||r.team.location,
     now:r.current,was:r.previous,rec:r.recordSummary||''}))};
 });
+// Former Duke players: rosters and averages come from data/nba.json, games and game logs straight from ESPN.
+const NBA='sports/basketball/nba/';
+const alumni=()=>load('nba',3e5,()=>json('data/nba.json'));
+const nbaDay=(d,ttl)=>load('nd'+d,ttl,async()=>(await json(SITE+'site/v2/'+NBA+'scoreboard?dates='+d)).events.map(e=>{
+  const c=e.competitions[0], T=c.status.type, t=h=>{ const x=c.competitors.find(x=>x.homeAway===h); return {ab:x.team.abbreviation,n:x.team.shortDisplayName||x.team.name,s:x.score??''}; };
+  return {id:String(e.id),date:e.date,tbd:c.timeValid===false,state:T.state,done:!!T.completed,detail:(T.shortDetail||'').replace(' - ',' · '),
+    tv:c.broadcasts?.find(b=>b.market==='national')?.names?.[0]||'',home:t('home'),away:t('away')};
+}));
+const nbaLines=(id,ttl)=>load('nb'+id,ttl,async()=>{
+  const out={}; for(const p of (await json(SITE+'site/v2/'+NBA+'summary?event='+id)).boxscore?.players||[]){ const s=p.statistics?.[0]; if(!s) continue;
+    const L=s.names||s.labels, i=['PTS','REB','AST','MIN'].map(k=>L.indexOf(k));
+    for(const a of s.athletes||[]) out[a.athlete.id]=a.stats?.length&&!a.didNotPlay?i.map(k=>a.stats[k]):null; }
+  return out;
+});
+const nbaLog=id=>load('nl'+id,6e5,async()=>{
+  const n=now(), season=(n.getMonth()<8?n.getFullYear()-1:n.getFullYear())+'-09';   // a player who is out all year still lists last season's games
+  const j=await json('https://site.web.api.espn.com/apis/common/v3/'+NBA+'athletes/'+id+'/gamelog'), ix=['points','totalRebounds','assists','minutes'].map(k=>j.names.indexOf(k));
+  return (j.seasonTypes||[]).filter(t=>!/preseason/i.test(t.displayName)).flatMap(t=>t.categories.flatMap(c=>c.events||[])).filter(e=>j.events[e.eventId])
+    .map(e=>{ const g=j.events[e.eventId]; return {date:g.gameDate,at:g.atVs==='@'?'at':'vs',ab:g.opponent.abbreviation,n:g.opponent.displayName.split(' ').slice(/Trail Blazers/.test(g.opponent.displayName)?-2:-1).join(' '),r:g.gameResult,score:g.score,v:ix.map(i=>e.stats[i])}; })
+    .filter(g=>g.date>season).sort((a,b)=>a.date<b.date?1:-1).slice(0,8);
+});
+// NBA days run on Eastern time, and late games belong to the night before.
+const nbaDate=n=>new Date(+now()-5*36e5+n*864e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'}).replace(/-/g,'');
 const pressers=()=>load('press',3e5,()=>json('data/pressers.json'));
 
 /* ---------- helpers ---------- */
@@ -138,7 +162,7 @@ function row(g){
   const where=g.neutral?(g.city||'Neutral site'):(g.venue||g.city);
   return `<a href="#game-${g.id}"><div class="day">${d}<b class="num">${n}</b></div>${logo(o.id)}<div><div class="opp"><span>${prep(g)}</span> ${o.rank?`<sup>${o.rank}</sup>`:''}${esc(o.name)}</div><div class="sub">${esc(where)}</div></div><div class="res">${res}</div></a>`;
 }
-const backBar='<button class="back in" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Duke</button>';
+const backTo=l=>'<button class="back in" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'+l+'</button>';
 const head=(t,s)=>`<header class="top"><div><h1>${t}</h1>${s?`<p>${esc(s)}</p>`:''}</div>${logo(DUKE,'')}</header>`;
 const seg=(key,opts,extra='')=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button data-ui="${key}" data-v="${v}" aria-pressed="${ui[key]===v}">${esc(l)}</button>`).join('')}${extra}</div>`;
 const still=(p,w)=>p.source==='GoDuke'?`https://cdn.jwplayer.com/v2/media/${p.video}/poster.jpg?width=${w}`:`https://i.ytimg.com/vi/${p.video}/${w>320?'hq720':'mqdefault'}.jpg`;
@@ -160,8 +184,7 @@ const pressMap=async()=>Object.fromEntries((await pressers().catch(()=>[])).map(
 const screens={
   async home(){
     const s=await freshGames(), G=s.games, on=G.find(live), next=G.find(g=>g.state==='pre'), last=G.filter(g=>g.done).at(-1);
-    const soon=next&&+new Date(next.date)-+now()<18*36e5, stale=!last||+now()-+new Date(last.date)>72*36e5;
-    const main=on||(next&&(soon||stale)?next:last)||next;
+    const main=on||next||last;                     // the next game takes over as soon as one ends
     const [acc,full,pm,pl]=await Promise.all([standings().catch(()=>[]),main?summary(main.id,on?1e4:6e5).catch(()=>main):null,pressMap(),players(s.year).catch(()=>null)]);
     const rank=us(next||last||main||{home:{id:DUKE},away:{}}).rank;
     let h=head('Duke MBB',[withConf(s.record,acc.find(t=>t.id===DUKE)?.conf),rank?'No. '+rank:''].filter(Boolean).join(' · '));
@@ -212,7 +235,7 @@ const screens={
 
   async stats(){
     const s=await schedule();
-    let h=backBar+head('Stats',s.year-1+'–'+String(s.year).slice(2)+' season')+seg('stats',[['players','Players'],['team','Team']]);
+    let h=backTo('Duke')+head('Stats',s.year-1+'–'+String(s.year).slice(2)+' season')+seg('stats',[['players','Players'],['team','Team']]);
     const P=await players(s.year);
     if(ui.stats==='players'){
       const cols=[['avgPoints','PTS'],['avgRebounds','REB'],['avgAssists','AST'],['avgSteals','STL'],['avgBlocks','BLK'],['avgTurnovers','TO'],['fieldGoalPct','FG%'],['threePointFieldGoalPct','3P%'],['freeThrowPct','FT%'],['avgMinutes','MIN'],['gamesPlayed','GP']];
@@ -241,6 +264,43 @@ const screens={
     return {html:h,poll:3e5};
   },
 
+  async nba(){
+    const P=await alumni();
+    let h=head('Duke in the NBA',P.length+' players')+seg('nba',[['games','Games'],['results','Results'],['stats','Stats']]);
+    if(ui.nba==='stats'){
+      const cols=[['avgPoints','PTS'],['avgRebounds','REB'],['avgAssists','AST'],['avgSteals','STL'],['avgBlocks','BLK'],['fieldGoalPct','FG%'],['threePointFieldGoalPct','3P%'],['freeThrowPct','FT%'],['avgMinutes','MIN'],['gamesPlayed','GP']];
+      const R=[...P].sort((a,b)=>(+b.s[ui.nsort]||-1)-(+a.s[ui.nsort]||-1));
+      return {html:h+`<div class="scroll" data-keep="nba"><table><thead><tr><th class="name">Per game</th>${cols.map(([k,l])=>`<th ${ui.nsort===k?'aria-sort="descending"':''}><button data-ui="nsort" data-v="${k}">${l}</button></th>`).join('')}</tr></thead><tbody>${R.map(p=>
+        `<tr><td class="name"><a href="#nba-${p.id}">${esc(p.n)}<small>${esc(p.team)}</small></a></td>${cols.map(([k])=>`<td class="${ui.nsort===k?'hot':''}">${esc(p.s[k]??'–')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="foot">Tap a player for recent games. Tap a column to sort.</p>`,poll:6e5};
+    }
+    const past=ui.nba==='results', days=past?[-1,-2]:[0,1,2,3,4,5,6];
+    const D=await Promise.all(days.map(n=>nbaDay(nbaDate(n),n===0?2e4:past?36e5:18e5).catch(()=>null)));
+    if(D.every(x=>!x)) throw Error('no games');
+    let on=false;
+    for(const [i,G] of D.entries()){
+      const L=(G||[]).filter(g=>has(P,g)); if(!L.length) continue;
+      on=on||L.some(g=>g.state==='in');
+      const B=await Promise.all(L.map(g=>g.state==='pre'?null:nbaLines(g.id,g.done?6048e5:2e4).catch(()=>null)));
+      const d=L[0].date, name=days[i]===0?'Today':days[i]===1?'Tomorrow':days[i]===-1?'Yesterday':new Date(d).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'America/New_York'});
+      h+=`<div class="group"><div class="month">${esc(name)}</div>${L.map((g,k)=>nbaGame(g,P,B[k],days[i]<=0)).join('')}</div>`;
+    }
+    if(!h.includes('class="group"')) h+=`<p class="note">${past?'No games in the last two days.':'No games in the next week.'}</p>`;
+    return {html:h,poll:on?2e4:past?6e5:6e4};
+  },
+
+  async player(id){
+    const p=(await alumni()).find(x=>x.id===id); if(!p) return {html:backTo('NBA')+'<p class="note">This player isn’t on an NBA roster right now.</p>',poll:6e5};
+    const [log,...D]=await Promise.all([nbaLog(id).catch(()=>[]),...[0,1,2,3,4,5,6].map(n=>nbaDay(nbaDate(n),n?18e5:2e4).catch(()=>[]))]);
+    const s=p.s, up=D.flat().filter(g=>!g.done&&(g.home.ab===p.team||g.away.ab===p.team));
+    let h=backTo('NBA')+`<header class="top who"><div><h1>${esc(p.full)}</h1><p>${esc([p.tn,p.no&&'No. '+p.no,p.p].filter(Boolean).join(' · '))}</p>${p.out?`<p class="inj">${esc(inj(p))}</p>`:''}</div>${nface(p.id)}</header>`;
+    h+=s.gamesPlayed?`<div class="big num"><div><b>${esc(s.avgPoints)}</b><span>Points</span></div><div><b>${esc(s.avgRebounds)}</b><span>Rebounds</span></div><div><b>${esc(s.avgAssists)}</b><span>Assists</span></div></div>`:'<p class="note">Hasn’t played this season.</p>';
+    if(up.length) h+=`<section><div class="sh"><h2>Up next</h2></div><div class="rows">${up.map(g=>{ const home=g.home.ab===p.team, o=home?g.away:g.home;
+      return `<div><div class="day">${fmt(g,{weekday:'short'})}<b class="num">${fmt(g,{day:'numeric'})}</b></div>${nlogo(o.ab,'lg')}<div class="opp"><span>${home?'vs':'at'}</span> ${esc(o.n)}</div><div class="res">${g.state==='in'?`<div class="on num">${esc(g.home.ab===p.team?g.home.s:g.away.s)}–${esc(o.s)}</div><small class="on">${esc(g.detail)}</small>`:`<div>${esc(time(g))}</div><small>${esc(g.tv)}</small>`}</div></div>`; }).join('')}</div></section>`;
+    if(log.length) h+=`<section><div class="sh"><h2>Recent games</h2></div><div class="rows">${log.map(g=>`<div><div class="day">${fmt(g,{month:'short'})}<b class="num">${fmt(g,{day:'numeric'})}</b></div>${nlogo(g.ab,'lg')}<div><div class="opp"><span>${g.at}</span> ${esc(g.n)}</div><div class="sub">${esc(g.r)} ${esc(dash(g.score))} · ${esc(g.v[3])} min</div></div><div class="res"><div class="num">${esc(g.v[0])} pts</div><small class="num">${esc(g.v[1])} reb, ${esc(g.v[2])} ast</small></div></div>`).join('')}</div></section>`;
+    if(s.gamesPlayed) h+=`<section><div class="sh"><h2>Season</h2></div><dl class="kv">${[['Games',s.gamesPlayed],['Minutes',s.avgMinutes],['Field goal',s.fieldGoalPct+'%'],['Three-point',s.threePointFieldGoalPct+'%'],['Free throw',s.freeThrowPct+'%'],['Steals',s.avgSteals],['Blocks',s.avgBlocks],['Turnovers',s.avgTurnovers]].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
+    return {html:h,poll:up.some(g=>g.state==='in')?2e4:3e5};
+  },
+
   async game(id){
     const s=await schedule().catch(()=>({games:[]})), base=s.games.find(g=>g.id===id)||{};
     const cached=mem['g'+id]?.v, ttl=base.done&&cached?.done?864e5:9e3;
@@ -256,6 +316,22 @@ const screens={
     return {html:h,poll:g.done?6e5:12e3};
   }
 };
+
+/* ---------- Duke in the NBA ---------- */
+const nlogo=(ab,cls='')=>`<img class="${cls}" alt="" loading="lazy" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/nba/500/${ab.toLowerCase()}.png&w=160&h=160`))}">`;
+const nface=id=>`<img class="nface" alt="" src="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/headshots/nba/players/full/${id}.png&w=240&h=174`))}">`;
+const inj=p=>/day/i.test(p.out)?'Day to day':p.out;
+const has=(P,g)=>P.some(p=>p.team===g.home.ab||p.team===g.away.ab);
+function nbaGame(g,P,box,full){
+  const mine=[g.away,g.home].flatMap(t=>P.filter(p=>p.team===t.ab).sort((a,b)=>(+b.s.avgPoints||0)-(+a.s.avgPoints||0)));
+  const pre=g.state==='pre', on=g.state==='in';
+  const end=pre?`<div>${esc(time(g))}</div><small>${esc(g.tv)}</small>`:`<div class="num ${on?'on':''}">${esc(g.away.s)}–${esc(g.home.s)}</div><small class="${on?'on':''}">${esc(g.detail)}</small>`;
+  const top=`<div class="ng"><span class="pair">${nlogo(g.away.ab)}${nlogo(g.home.ab)}</span><div><div class="opp">${esc(g.away.n)} <span>at</span> ${esc(g.home.n)}</div>${full?'':`<div class="sub">${mine.map(p=>esc(p.last)).join(', ')}</div>`}</div><div class="res">${end}</div></div>`;
+  if(!full) return `<div class="nbox">${top}</div>`;
+  // Played: the line. Still to come: whether the player is hurt, and the season average if not.
+  const line=p=>{ const v=box?.[p.id]; return v?`<b class="num">${esc(v[0])} pts</b>, ${esc(v[1])} reb, ${esc(v[2])} ast`:!pre&&box?'Did not play':/^out/i.test(p.out)||(pre&&p.out)?esc(inj(p)):pre&&p.s.avgPoints?`${esc(p.s.avgPoints)} ppg`:''; };
+  return `<div class="nbox">${top}${mine.map(p=>`<a class="np" href="#nba-${p.id}"><span>${esc(p.full)}</span><span class="num">${line(p)}</span></a>`).join('')}</div>`;
+}
 
 function gameSummary(g,p){
   const A=g.away,H=g.home,n=Math.max(2,A.line.length,H.line.length);
@@ -299,13 +375,16 @@ function gamePlays(g){
 
 /* ---------- running it ---------- */
 try{ for(const k of Object.keys(localStorage)) if(k.startsWith('dh:')||k==='dh-theme') localStorage.removeItem(k); }catch{}   // saved by an older version
-const parse=()=>{ const h=location.hash.slice(1), m=h.match(/^game-(\d+)$/); return m?['game',m[1]]:[screens[h]&&h!=='game'?h:'home']; };
+// NBA days, box scores and game logs pile up, so drop the ones a week old.
+try{ for(const k of Object.keys(localStorage)) if(/^dh2:n[dbl]\d/.test(k)&&!(JSON.parse(localStorage.getItem(k)).t>Date.now()-6048e5)) localStorage.removeItem(k); }catch{}
+if(SOCIAL) $('#tabs').insertAdjacentHTML('beforeend',`<a href="${esc(SOCIAL)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 20.5a8.5 8.5 0 1 0-7.6-4.7L3.5 20.5l4.7-.9a8.5 8.5 0 0 0 3.8.9zM8.3 12h.01M12 12h.01M15.7 12h.01"/></svg>Social</a>`);
+const parse=()=>{ const h=location.hash.slice(1), m=h.match(/^(game|nba)-(\d+)$/); return m?[m[1]==='nba'?'player':'game',m[2]]:[screens[h]&&!/^(game|player)$/.test(h)?h:'home']; };
 async function draw(fresh){
   const [name,arg]=parse(), my=++seq; clearTimeout(timer);
   if(fresh) view.innerHTML='<div style="height:88px"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   let out;
   try{ out=await screens[name](arg); }
-  catch(e){ console.error(e); out={html:(name==='game'?'<button class="back" style="color:var(--accent)" data-back>Back</button>':'')+'<p class="note">Couldn’t load the latest. Check your connection.<button data-retry>Try again</button></p>',poll:3e4}; }
+  catch(e){ console.error(e); out={html:(/game|player/.test(name)?'<button class="back" style="color:var(--accent)" data-back>Back</button>':'')+'<p class="note">Couldn’t load the latest. Check your connection.<button data-retry>Try again</button></p>',poll:3e4}; }
   if(my!==seq) return;
   const keep=Object.fromEntries([...view.querySelectorAll('[data-keep]')].map(e=>[e.dataset.keep,e.scrollLeft]));
   if(view.dataset.html!==name||view.last!==out.html){ view.innerHTML=out.html; view.last=out.html; view.dataset.html=name; }
@@ -316,11 +395,11 @@ async function draw(fresh){
 function go(){
   const [name]=parse(); route=location.hash;
   if(name==='game'){ ui.game='summary'; ui.box='duke'; }
-  document.querySelectorAll('#tabs a').forEach(a=>a.hash==='#'+(name==='stats'?'home':name)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  document.querySelectorAll('#tabs a').forEach(a=>a.hash==='#'+(({stats:'home',player:'nba'})[name]||name)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   draw(true);
 }
 let inApp=0;
-addEventListener('scroll',()=>{ if(location.hash===route&&!/game|stats/.test(route)&&!view.querySelector('.skel')) scrollPos[route]=scrollY; },{passive:true});
+addEventListener('scroll',()=>{ if(location.hash===route&&!/game|stats|nba-/.test(route)&&!view.querySelector('.skel')) scrollPos[route]=scrollY; },{passive:true});
 addEventListener('hashchange',()=>{ inApp++; go(); });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) draw(); else clearTimeout(timer); });
 document.addEventListener('click',e=>{

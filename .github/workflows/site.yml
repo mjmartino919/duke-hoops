@@ -3,7 +3,7 @@ on:
   push: {branches: [main]}
   workflow_dispatch:
   schedule:
-    - cron: '7,37 * * 11,12,1-4 *'   # look for new press conferences during the season
+    - cron: '7,37 * * 10-12,1-6 *'   # new press conferences, and former Duke players' NBA stats
 permissions: {contents: write, pages: write, id-token: write}
 concurrency: {group: site}
 jobs:
@@ -16,11 +16,13 @@ jobs:
         with: {node-version: 22}
       - run: node scripts/update-pressers.mjs
         continue-on-error: true
+      - run: node scripts/update-nba.mjs
+        continue-on-error: true
       - id: c
         run: |
           if ! git diff --quiet data; then
             git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-            git commit -qam "Add press conference" && git push && echo "changed=1" >> "$GITHUB_OUTPUT"
+            git commit -qam "Update videos and NBA stats" && git push && echo "changed=1" >> "$GITHUB_OUTPUT"
           fi
       - if: github.event_name != 'schedule' || steps.c.outputs.changed
         run: |

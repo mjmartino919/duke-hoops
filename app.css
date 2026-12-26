@@ -97,6 +97,19 @@ section{margin-top:34px}
 .press h3{font-size:16px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
 .press p{font-size:14px;color:var(--dim);margin-top:3px}
 
+/* Duke in the NBA */
+.nbox{margin:0 var(--pad);padding:12px 0;border-top:1px solid var(--line)}
+.month+.nbox{border-top:0}
+.ng{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
+.pair{display:flex;gap:4px}.pair img{width:28px;height:28px;object-fit:contain}
+.ng .opp,.ng .sub{white-space:normal}
+.np{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:15px}
+.ng+.np{margin-top:6px}
+.np span:last-child{color:var(--dim);text-align:right;white-space:nowrap}.np b{color:var(--ink);font-weight:650}
+.np:active{opacity:.55}
+.who{align-items:flex-end}.who .nface{width:104px;height:76px;object-fit:contain;object-position:bottom}
+.top .inj{color:var(--live);font-weight:600}
+
 /* segmented */
 .seg{display:flex;background:var(--card);border-radius:11px;padding:3px;margin:0 16px 18px}
 .seg button{flex:1;min-height:38px;border-radius:9px;font-size:15px;font-weight:550;color:var(--dim)}
