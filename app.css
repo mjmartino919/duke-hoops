@@ -72,8 +72,9 @@ section{margin-top:34px}
 .res em.l{color:var(--loss)}
 .res .on{color:var(--live)}
 .pin{position:sticky;top:calc(env(safe-area-inset-top) + var(--lift));z-index:3;display:flex;justify-content:space-between;background:var(--bg);margin:0 var(--pad);padding:8px 0 10px;border-bottom:2px solid var(--ink);font-size:17px}
-/* the pinned record keeps clear of the blur, so close the gap above it */
-.pin::before{content:"";position:absolute;inset:auto calc(-1*var(--pad)) 100%;height:var(--lift);background:var(--bg)}
+/* the pinned record keeps clear of the blur, so close the gap above it, up past the clock,
+   where iOS keeps showing the page as it scrolls */
+.pin::before{content:"";position:absolute;inset:auto calc(-1*var(--pad)) 100%;height:calc(var(--lift) + 100px);background:var(--bg)}
 .top:has(+.pin){position:relative;z-index:4}
 .pin span{font-weight:400;color:var(--dim)}
 .month{padding:18px var(--pad) 8px;font-size:15px;font-weight:700;display:flex;justify-content:space-between}
