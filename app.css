@@ -16,7 +16,8 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 @media(display-mode:standalone){:root{--lift:20px}}
-body::before{content:"";position:fixed;inset:0 0 auto;height:calc(env(safe-area-inset-top) + var(--lift));background:var(--bg);z-index:4}
+/* Covers only the status bar itself. The lift is resting space, so text can scroll through it. */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--bg);z-index:4}
 main{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + var(--lift)) 0 calc(84px + env(safe-area-inset-bottom));outline:0;min-height:100vh}
 h1,h2,h3,p{margin:0}
 a{color:inherit;text-decoration:none}
@@ -71,6 +72,9 @@ section{margin-top:34px}
 .res em.l{color:var(--loss)}
 .res .on{color:var(--live)}
 .pin{position:sticky;top:calc(env(safe-area-inset-top) + var(--lift));z-index:3;display:flex;justify-content:space-between;background:var(--bg);margin:0 var(--pad);padding:8px 0 10px;border-bottom:2px solid var(--ink);font-size:17px}
+/* the pinned record keeps clear of the blur, so close the gap above it */
+.pin::before{content:"";position:absolute;inset:auto calc(-1*var(--pad)) 100%;height:var(--lift);background:var(--bg)}
+.top:has(+.pin){position:relative;z-index:4}
 .pin span{font-weight:400;color:var(--dim)}
 .month{padding:18px var(--pad) 8px;font-size:15px;font-weight:700;display:flex;justify-content:space-between}
 .month span{font-weight:400;color:var(--dim)}
