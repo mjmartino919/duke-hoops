@@ -1,5 +1,5 @@
 // Opening screen: Cameron Indoor Stadium, shown once each time the app is opened.
-// The first frame (empty arena) matches the stills in icons/launch, which iOS shows
+// The first frame (empty arena) matches the stills in icons/launch-2, which iOS shows
 // before any page can run. If the rail or floor changes, run scripts/launch-stills.mjs.
 {
 const L=(...p)=>'M'+p.map(a=>a.join(' ')).join('L');
@@ -12,15 +12,16 @@ const banners=[1991,1992,2001,2010,2015].map((yr,i)=>{const x=X0+i*(W+G),c=x+W/2
  ${ball(c,Y+H/2,18)}</g>`}).join('');
 // ---- basket and frame, traced from the reference: its x center is 248
 const S=.64,T=([x,y])=>[+(195+(x-248)*S).toFixed(1),+(y*S+213).toFixed(1)], P=(...p)=>L(...p.map(T));
-const net=(()=>{let d='';const n=4,R=4,y0=546,y1=604,half=f=>27-14*Math.pow(f,.7);
- const at=(k,r)=>[248+(k/n-.5)*2*half(r/R),y0+(y1-y0)*r/R];
- for(let r=0;r<R;r++)for(let k=(r%2)/2;k<=n;k++)for(const s of[-.5,.5])if(k+s>=0&&k+s<=n)d+=P(at(k,r),at(k+s,r+1));
- for(let r=1;r<R;r+=2)d+=P(at(0,r-1),at(0,r+1))+P(at(n,r-1),at(n,r+1));
- return d})();
 // Each line draws itself downward, timed by its height, so the frame never crosses the banners.
 const line=(w,pts,cap='round')=>{const ys=pts.map(p=>p[1]),top=Math.min(...ys),at=y=>.7+(y-30)/530*.8;
  return `<path class="bar" pathLength="1" stroke-width="${w}" stroke-linecap="${cap}" style="animation-delay:${at(top).toFixed(2)}s;animation-duration:${Math.max(.2,at(Math.max(...ys))-at(top)).toFixed(2)}s" d="${P(...pts)}"/>`};
 const pair=(w,pts,cap)=>line(w,pts,cap)+line(w,pts.map(([x,y])=>[496-x,y]),cap);
+const strand=(r,rows,pts)=>`<path class="bar" pathLength="1" stroke-width="1.5" stroke-linecap="round" style="animation:draw ${rows*.1}s ${(1.55+r*.1).toFixed(2)}s linear both" d="${P(...pts)}"/>`;   // net: one row after another
+const net=(()=>{let d='';const n=4,R=4,y0=546,y1=604,half=f=>27-14*Math.pow(f,.7);
+ const at=(k,r)=>[248+(k/n-.5)*2*half(r/R),y0+(y1-y0)*r/R];
+ for(let r=0;r<R;r++)for(let k=(r%2)/2;k<=n;k++)for(const s of[-.5,.5])if(k+s>=0&&k+s<=n)d+=strand(r,1,[at(k,r),at(k+s,r+1)]);
+ for(let r=0;r<R;r+=2)for(const k of[0,n])d+=strand(r,2,[at(k,r),at(k,r+2)]);
+ return d})();
 const hoop=`<g class="hoop">${[
  line(7,[[238,32],[258,32]],'butt'),
  pair(5,[[106,55],[239,420]]), line(5,[[248,30],[248,420]]),
@@ -28,8 +29,7 @@ const hoop=`<g class="hoop">${[
  pair(2.6,[[138,131],[248,238],[302,292]]), pair(2.6,[[194,292],[248,352],[268,376]]),
  line(7,[[231,423],[265,423]],'butt'), line(9,[[248,424],[248,450]],'butt'),
  pair(4,[[248,449],[155,449],[155,557],[248,557]]), pair(6.5,[[153,512],[153,560]],'butt'),
- pair(3,[[248,494],[213,494],[213,541],[248,541]]), line(4,[[218,544],[278,544]])].join('')}
- <path class="net" d="${net}"/></g>`;
+ pair(3,[[248,494],[213,494],[213,541],[248,541]]), line(4,[[218,544],[278,544]])].join('')}${net}</g>`;
 // ---- floor in one-point perspective
 const F=622, px=(k,y)=>195+k*(y-470);
 const quad=(k,a,b)=>L([px(-k,a),a],[px(k,a),a],[px(k,b),b],[px(-k,b),b])+'Z';
