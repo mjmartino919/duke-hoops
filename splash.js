@@ -55,8 +55,17 @@ else{
   // From the home screen, iOS starts the page below the status bar but draws the launch still
   // over the whole screen. Size the scene to the screen, from the bottom up, so the two line up.
   if(navigator.standalone&&innerWidth===screen.width) sp.firstChild.style.cssText=`top:auto;height:${screen.height}px`;
+  // iOS tints the area behind the clock from whatever is fixed to the top edge, and after the blue
+  // splash it keeps a pale tint until the first touch. Once the screen is white, hand that edge to
+  // a white sliver, inside the empty space above the headers, and drop it when a touch or scroll starts.
+  const settle=()=>{
+    theme.content='#ffffff';
+    const edge=document.createElement('div'); edge.id='edge'; document.body.append(edge);
+    const on=['touchstart','pointerdown','wheel','keydown','scroll'], drop=()=>{ edge.remove(); on.forEach(t=>removeEventListener(t,drop,true)); };
+    on.forEach(t=>addEventListener(t,drop,{capture:true,passive:true}));
+  };
   let left=false;
-  const leave=()=>{ if(left) return; left=true; sp.classList.add('out'); setTimeout(()=>theme.content='#ffffff',430); setTimeout(()=>sp.remove(),750); };
+  const leave=()=>{ if(left) return; left=true; sp.classList.add('out'); setTimeout(settle,460); setTimeout(()=>sp.remove(),750); };
   setTimeout(leave,3100); sp.addEventListener('click',leave);
 }
 }
