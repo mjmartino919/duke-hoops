@@ -6,6 +6,12 @@
 <meta name="claude:search" content="A phone-first Duke men's basketball app: schedule, scores, live game stats, box scores, player and team stats, ACC standings, the AP Top 25, former Duke players in the NBA and postgame press conferences. Clean newspaper-style look in black and white, with serif headlines.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<script>
+// On a fresh open, be blue from the very start: iOS fades its launch still out over the page,
+// and whatever is behind it shows through until the court is painted.
+{ let seen; try{ seen=sessionStorage.splash; }catch{}
+  if(!seen){ document.documentElement.style.background='#00539b'; document.querySelector('meta[name=theme-color]').content='#00539b'; } }
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Duke Hoops">
@@ -13,10 +19,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png?v=5">
 <link rel="icon" href="icons/icon-192.png?v=5">
-<link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="theme.css">
 <style>
-/* Opening screen: Cameron Indoor Stadium. Drawn by splash.js. */
+/* Opening screen: Cameron Indoor Stadium. Drawn by the script at the top of the body. */
 #splash{position:fixed;inset:0;z-index:50;overflow:hidden;background:var(--bg);touch-action:none;
   --bg:#00539b;--line:#fff;--rail:rgb(255 255 255/.3);--hem:#8fb6d9;--floor:#00478a;--court:rgb(255 255 255/.55)}
 #splash svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -125,11 +129,14 @@ if(!seen){   // skipped on a reload, which isn't a fresh open
     on.forEach(t=>addEventListener(t,drop,{capture:true,passive:true}));
   };
   let left=false;
-  const leave=()=>{ if(left) return; left=true; sp.classList.add('out'); setTimeout(settle,460); setTimeout(()=>{ sp.remove(); removeEventListener('resize',fit); },750); };
+  const leave=()=>{ if(left) return; left=true; document.documentElement.style.background=''; sp.classList.add('out'); setTimeout(settle,460); setTimeout(()=>{ sp.remove(); removeEventListener('resize',fit); },750); };
   setTimeout(leave,3100); sp.addEventListener('click',leave);
 }
 }
 </script>
+<!-- Here, not in the head, so the court above is painted without waiting for these to load -->
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="theme.css">
 <main id="view" tabindex="-1"></main>
 <nav id="tabs" aria-label="Main">
   <a href="#home" aria-label="Duke"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.8 5.6c3.6 3.7 3.6 9.1 0 12.8M18.2 5.6c-3.6 3.7-3.6 9.1 0 12.8"/></svg></a>
