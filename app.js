@@ -377,7 +377,7 @@ function gamePlays(g){
 try{ for(const k of Object.keys(localStorage)) if(k.startsWith('dh:')||k==='dh-theme') localStorage.removeItem(k); }catch{}   // saved by an older version
 // NBA days, box scores and game logs pile up, so drop the ones a week old.
 try{ for(const k of Object.keys(localStorage)) if(/^dh2:n[dbl]\d/.test(k)&&!(JSON.parse(localStorage.getItem(k)).t>Date.now()-6048e5)) localStorage.removeItem(k); }catch{}
-if(SOCIAL) $('#tabs').insertAdjacentHTML('beforeend',`<a href="${esc(SOCIAL)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 20.5a8.5 8.5 0 1 0-7.6-4.7L3.5 20.5l4.7-.9a8.5 8.5 0 0 0 3.8.9zM8.3 12h.01M12 12h.01M15.7 12h.01"/></svg>Social</a>`);
+if(SOCIAL) $('#tabs').insertAdjacentHTML('beforeend',`<a href="${esc(SOCIAL)}" target="_blank" rel="noopener" aria-label="Social"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20.5a8.5 8.5 0 1 0-7.6-4.7L3.5 20.5l4.7-.9a8.5 8.5 0 0 0 3.8.9zM8.3 12h.01M12 12h.01M15.7 12h.01"/></svg></a>`);
 const parse=()=>{ const h=location.hash.slice(1), m=h.match(/^(game|nba)-(\d+)$/); return m?[m[1]==='nba'?'player':'game',m[2]]:[screens[h]&&!/^(game|player)$/.test(h)?h:'home']; };
 async function draw(fresh){
   const [name,arg]=parse(), my=++seq; clearTimeout(timer);
