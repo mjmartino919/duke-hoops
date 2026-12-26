@@ -9,8 +9,8 @@
 #splash :is(.ban,.still){animation:drop .24s calc(.15s + var(--i)*.24s) linear both}
 #splash .still{animation-name:hold}
 #splash .bar{animation:draw .3s ease-out both}
-@keyframes drop{0%{transform:translateY(-124px);opacity:0}1%{opacity:1}100%{transform:none}}
-@keyframes hold{from{transform:translateY(124px)}to{transform:none}}
+@keyframes drop{0%{transform:translateY(-130px);opacity:0}1%{opacity:1}100%{transform:none}}
+@keyframes hold{from{transform:translateY(130px)}to{transform:none}}
 @keyframes draw{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0}}
 
 /* leaving: center court grows to white, then clears to the app */
