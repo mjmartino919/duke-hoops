@@ -97,7 +97,8 @@ section{margin-top:34px}
 .press h3{font-size:16px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
 .press p{font-size:14px;color:var(--dim);margin-top:3px}
 
-/* Duke in the NBA */
+/* League Devils */
+.top .lg-nba{width:auto;height:56px}
 .nbox{margin:0 var(--pad);padding:12px 0;border-top:1px solid var(--line)}
 .month+.nbox{border-top:0}
 .ng{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
@@ -189,7 +190,8 @@ dl{margin:0}
 #tabs{position:fixed;inset:auto 0 0;z-index:5;display:flex;justify-content:center;background:var(--bar);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 #tabs a{flex:1;max-width:160px;display:grid;justify-items:center;gap:3px;padding:8px 0 7px;font-size:11px;font-weight:550;color:var(--dim)}
 #tabs svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#tabs [aria-current]{color:var(--accent)}#tabs [aria-current] svg{stroke-width:2.1}
+#tabs .nba{width:28px;height:28px;margin:-1.5px 0;stroke-width:1.1}#tabs .nba path{stroke-width:.65}
+#tabs [aria-current]{color:var(--accent)}#tabs [aria-current] svg{stroke-width:2.1}#tabs [aria-current] .nba{stroke-width:1.4}#tabs [aria-current] .nba path{stroke-width:.8}
 
 /* video */
 dialog{border:0;padding:0;margin:auto;width:min(100vw,900px);max-width:none;background:none;color:#fff}
