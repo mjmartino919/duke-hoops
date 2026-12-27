@@ -148,14 +148,31 @@ const grad=g=>`--l:${tint(g.away)};--r:${tint(g.home)}`;
 const live=g=>g.state==='in';
 const statusLine=g=>live(g)?`<span class="pulse"></span>${esc(g.detail)}`:g.state==='pre'?esc(dayName(g)):`${esc(g.detail)} · ${esc(fmt(g,{month:'short',day:'numeric'}))}`;
 
-function scoreFace(g){
-  const s=t=>`<div class="side">${logo(t.id,'')}<b>${t.rank?`<small style="display:inline;margin:0">${t.rank}</small> `:''}${esc(t.name)}<small>${esc(t.rec)}</small></b></div>`;
+function scoreFace(g,lg=logo){
+  const s=t=>`<div class="side">${lg(t.id,'')}<b>${t.rank?`<small style="display:inline;margin:0">${t.rank}</small> `:''}${esc(t.name)}<small>${esc(t.rec)}</small></b></div>`;
   const lo=(a,b)=>g.done&&+a.score<+b.score?'lo':'';
   const mid=g.state==='pre'?`<div class="when">${esc(time(g))}<small>${esc(g.tv||'TV to be set')}</small></div>`
     :g.away.score===''?`<div class="when">${esc(g.detail)}</div>`
-    :`<div class="score"><span class="${lo(g.away,g.home)}">${esc(g.away.score)}</span><i></i><span class="${lo(g.home,g.away)}">${esc(g.home.score)}</span></div>`;
+    :`<div class="score${(g.away.score+''+g.home.score).length>4?' tri':''}"><span class="${lo(g.away,g.home)}">${esc(g.away.score)}</span><i></i><span class="${lo(g.home,g.away)}">${esc(g.home.score)}</span></div>`;
   return `<div class="face">${s(g.away)}${mid}${s(g.home)}</div>`;
 }
+// Home game days: the card turns Duke blue, with center court behind it and a countdown to tipoff.
+const COURT='<svg class="court" viewBox="0 632 390 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M-243.6 900L29.8 632L360.2 632L633.6 900M51.8 632L36.5 652.3L39.2 658.3L45.3 664.2L55 670L68.5 675.5L85.5 680.5L105.9 684.8L129.1 688.3L154.5 690.6L181.4 691.9L208.6 691.9L235.5 690.6L260.9 688.3L284.1 684.8L304.5 680.5L321.5 675.5L335 670L344.7 664.2L350.8 658.3L353.5 652.3L353.6 649.4L338.2 632M73 762A122 50 0 1 0 317 762A122 50 0 1 0 73 762M-200 762H73M317 762H590"/></svg>';
+function gameday(g){
+  const lg=(id,cls)=>id===DUKE?`<img class="${cls}" alt="" src="icons/duke-white.png">`:logo(id,cls).replace('/ncaa/500/','/ncaa/500-dark/').replace('<img ',`<img data-alt="${esc(pic(`https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500/${id}.png&w=160&h=160`))}" `);
+  const [clock,half]=g.detail.split(' · ');
+  const top=live(g)?`<div class="st num"><span class="pulse"></span><b>${esc(clock)}</b>${half?` <span>${esc(half)}</span>`:''}</div>`:'';
+  const count=live(g)||g.tbd?'':`<div class="count num" data-tip="${esc(g.date)}">${['hr','min','sec'].map(u=>`<div><b>00</b><span>${u}</span></div>`).join('')}</div>`;
+  return `<a class="hero gd" href="#game-${g.id}">${COURT}${top}${scoreFace(g,lg)}${count}</a>`;
+}
+function tick(){
+  for(const e of view.querySelectorAll('[data-tip]')){
+    const s=Math.max(0,Math.ceil((new Date(e.dataset.tip)-now())/1e3)), v=[s/3600|0,(s/60|0)%60,s%60];
+    if(s) e.querySelectorAll('b').forEach((b,i)=>{ const t=i?String(v[i]).padStart(2,'0'):String(v[i]); if(b.textContent!==t) b.textContent=t; });
+    else e.textContent='Tipoff';
+  }
+}
+setInterval(tick,1e3);
 function row(g){
   const o=them(g), d=fmt(g,{weekday:'short'}), n=fmt(g,{day:'numeric'});
   const res=live(g)?`<div class="on num">${esc(us(g).score)}–${esc(o.score)}</div><small class="on">${esc(g.detail)}</small>`
@@ -192,6 +209,8 @@ const screens={
     let h=head('Duke MBB',withConf(s.record,acc.find(t=>t.id===DUKE)?.conf),(rank?`<b class="rk num">No. ${rank}</b>`:'')+logo(DUKE,''));
     if(main){
       const g={...main,...full,tv:main.tv||full.tv};
+      const gd=atHome(g)&&(live(g)||(g.state==='pre'&&dayKey(g.date,tz(g))===dayKey(now())));
+      if(gd) h+=gameday(g); else
       h+=`<a class="hero" href="#game-${g.id}" style="${grad(g)}"><div class="st">${g.state==='pre'&&atHome(g)?`<span class="hm">${statusLine(g)}</span>`:statusLine(g)}</div>${scoreFace(g)}</a>`;
     } else h+='<p class="note">The new schedule isn’t out yet.</p>';
     const up=G.filter(g=>g.state==='pre'&&g!==main).slice(0,3);
@@ -389,7 +408,7 @@ async function draw(fresh){
   catch(e){ console.error(e); out={html:(/game|player/.test(name)?'<button class="back" style="color:var(--accent)" data-back>Back</button>':'')+'<p class="note">Couldn’t load the latest. Check your connection.<button data-retry>Try again</button></p>',poll:3e4}; }
   if(my!==seq) return;
   const keep=Object.fromEntries([...view.querySelectorAll('[data-keep]')].map(e=>[e.dataset.keep,e.scrollLeft]));
-  if(view.dataset.html!==name||view.last!==out.html){ view.innerHTML=out.html; view.last=out.html; view.dataset.html=name; }
+  if(view.dataset.html!==name||view.last!==out.html){ view.innerHTML=out.html; view.last=out.html; view.dataset.html=name; tick(); }
   view.querySelectorAll('[data-keep]').forEach(e=>e.scrollLeft=keep[e.dataset.keep]||0);
   if(fresh){ if(scrollPos[location.hash]!=null) scrollTo(0,scrollPos[location.hash]); else if(out.first) out.first(); else scrollTo(0,0); }
   if(!document.hidden&&!PREVIEW) timer=setTimeout(draw,out.poll);
