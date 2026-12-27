@@ -201,6 +201,18 @@ dl{margin:0}
 #tabs .nba{width:31px;height:31px;stroke-width:1.1}#tabs .nba path{fill:currentColor;stroke:none}
 #tabs [aria-current]{color:var(--accent)}#tabs [aria-current] svg{stroke-width:2.1}#tabs [aria-current] .nba{stroke-width:1.4}
 
+/* pull to refresh: banners in the rafters. Absolute, not fixed, so iOS doesn't tint the clock area from it. */
+#pull{position:absolute;inset:0 0 auto;height:0;overflow:hidden;background:var(--accent)}
+#pull div{position:absolute;left:0;right:0;bottom:0;height:112px;display:flex;justify-content:center;gap:7px;padding-top:16px}
+#pull div::before{content:"";position:absolute;top:15px;left:0;right:0;height:1px;background:rgb(255 255 255/.35)}
+/* each banner slides down out of the rafters, hem first, like the opening screen */
+#pull i{--p:0;position:relative;width:34px;height:76px;overflow:hidden}
+#pull i::before{content:"";position:absolute;inset:0;transform:translateY(calc((var(--p) - 1)*100%));
+  background:repeating-linear-gradient(90deg,transparent 0 2px,#8fb6d9 2px 8px) 0 100%/33px 4px no-repeat,linear-gradient(#fff,#fff) 0 0/100% 72px no-repeat}
+#pull.go i::before{animation:unfurl 1.1s cubic-bezier(.4,0,.3,1) infinite}
+#pull.go i:nth-child(2)::before{animation-delay:.08s}#pull.go i:nth-child(3)::before{animation-delay:.16s}#pull.go i:nth-child(4)::before{animation-delay:.24s}#pull.go i:nth-child(5)::before{animation-delay:.32s}
+@keyframes unfurl{0%,60%,100%{transform:none}30%{transform:translateY(-70%)}}
+
 /* video */
 dialog{border:0;padding:0;margin:auto;width:min(100vw,900px);max-width:none;background:none;color:#fff}
 dialog::backdrop{background:rgb(0 0 0/.92)}

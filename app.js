@@ -9,6 +9,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const now=()=>PREVIEW?new Date(PREVIEW.at):new Date();
 const ui={stats:'players',standings:'acc',game:'summary',box:'duke',plays:'scoring',sort:'avgPoints',nba:'games',nsort:'avgPoints'};
 const mem={}, scrollPos={};
+let asked=0;                                      // when the last pull to refresh started: anything saved earlier is fetched again
 let route='', timer, seq=0;
 
 /* ---------- data ---------- */
@@ -20,7 +21,7 @@ async function load(key,ttl,fn){
   if(PREVIEW){ if(PREVIEW.cache[key]) return structuredClone(PREVIEW.cache[key]); throw Error('not in preview'); }
   if(!mem[key]) try{ mem[key]=JSON.parse(localStorage.getItem('dh2:'+key)); }catch{}
   const m=mem[key];
-  if(m&&Date.now()-m.t<ttl) return m.v;
+  if(m&&Date.now()-m.t<ttl&&(m.t>=asked||ttl>=864e5)) return m.v;   // finished games don't change, so they stay saved
   try{
     const v=await fn(); mem[key]={t:Date.now(),v};
     try{ localStorage.setItem('dh2:'+key,JSON.stringify(mem[key])); }catch{}
@@ -398,6 +399,33 @@ function go(){
   if(name==='game'){ ui.game='summary'; ui.box='duke'; }
   document.querySelectorAll('#tabs a').forEach(a=>a.hash==='#'+(({stats:'home',player:'nba'})[name]||name)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   draw(true);
+}
+// Pull down to refresh: Cameron's five banners unfurl as you pull, and let go once they're all down.
+// Only in the home screen app. A browser has its own version.
+if(navigator.standalone||matchMedia('(display-mode:standalone)').matches){
+  const FULL=112, box=document.createElement('div'), still=matchMedia('(prefers-reduced-motion:reduce)');
+  box.id='pull'; box.setAttribute('aria-hidden','true'); box.innerHTML='<div>'+'<i></i>'.repeat(5)+'</div>'; view.before(box);
+  const bans=[...box.querySelectorAll('i')];
+  let y0=null, x0=0, d=0, on=false, busy=false;
+  // d is how far the page has moved. The first bit of the pull opens the rafters, then the banners drop one by one.
+  const show=v=>{ d=v; box.style.height=v+'px'; view.style.transform=v?`translateY(${v}px)`:''; const p=Math.max(0,v-24)/(FULL-24)*5; bans.forEach((b,i)=>b.style.setProperty('--p',Math.min(1,Math.max(0,p-i)))); };
+  const ease=(to,ms=260)=>{ const c=still.matches?'none':`${ms}ms cubic-bezier(.2,.8,.2,1)`; box.style.transition='height '+c; view.style.transition='transform '+c;
+    show(to); return new Promise(r=>setTimeout(()=>{ box.style.transition=view.style.transition=''; r(); },still.matches?0:ms)); };
+  view.addEventListener('touchstart',e=>{ on=false; y0=null; if(busy||scrollY>0||e.touches.length>1) return; y0=e.touches[0].clientY; x0=e.touches[0].clientX; },{passive:true});
+  view.addEventListener('touchmove',e=>{
+    if(y0===null) return;
+    const dy=e.touches[0].clientY-y0, dx=e.touches[0].clientX-x0;
+    if(!on){ if(!dy&&!dx) return; if(e.touches.length>1||dy<=0||Math.abs(dx)>dy||scrollY>0||!e.cancelable){ y0=null; return; } on=true; }
+    e.preventDefault(); show(dy<=0?0:Math.min(FULL+36,dy<220?dy*.56:123+(dy-220)*.12));
+  },{passive:false});
+  const end=async()=>{
+    if(!on) return; on=false; y0=null;
+    if(d<FULL) return void ease(0);
+    busy=true; await ease(FULL,160); box.classList.add('go');
+    asked=Date.now(); await Promise.all([draw().catch(()=>{}),new Promise(r=>setTimeout(r,1100))]);
+    box.classList.remove('go'); await ease(0,320); busy=false;
+  };
+  view.addEventListener('touchend',end); view.addEventListener('touchcancel',()=>{ if(on){ on=false; y0=null; ease(0); } });
 }
 let inApp=0;
 addEventListener('scroll',()=>{ if(location.hash===route&&!/game|stats|nba-/.test(route)&&!view.querySelector('.skel')) scrollPos[route]=scrollY; },{passive:true});
