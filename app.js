@@ -125,6 +125,7 @@ document.addEventListener('error',e=>{ const i=e.target; if(i.tagName!=='IMG') r
 const isDuke=t=>t.id===DUKE;
 const us=g=>isDuke(g.home)?g.home:g.away, them=g=>isDuke(g.home)?g.away:g.home;
 const prep=g=>g.neutral||isDuke(g.home)?'vs':'at';
+const atHome=g=>!g.neutral&&isDuke(g.home);        // at Cameron: the date gets a solid blue tile
 const won=g=>+us(g).score>+them(g).score;
 const tz=g=>g.tbd?{timeZone:'America/New_York'}:{};      // unscheduled tips are stored as midnight Eastern
 const fmt=(g,o)=>new Date(g.date).toLocaleString('en-US',{...o,...tz(g)});
@@ -160,7 +161,7 @@ function row(g){
     :g.state==='post'&&g.done?`<div class="num"><em class="${won(g)?'':'l'}">${won(g)?'W':'L'}</em>${esc(us(g).score)}–${esc(o.score)}</div><small>${/OT/.test(g.detail)?esc(g.detail):''}</small>`
     :g.state==='post'?`<small>${esc(g.detail)}</small>`:`<div>${esc(time(g))}</div><small>${esc(g.tv)}</small>`;
   const where=g.neutral?(g.city||'Neutral site'):(g.venue||g.city);
-  return `<a href="#game-${g.id}"><div class="day">${d}<b class="num">${n}</b></div>${logo(o.id)}<div><div class="opp"><span>${prep(g)}</span> ${o.rank?`<sup>${o.rank}</sup>`:''}${esc(o.name)}</div><div class="sub">${esc(where)}</div></div><div class="res">${res}</div></a>`;
+  return `<a href="#game-${g.id}"><div class="day${atHome(g)?' hm':''}">${d}<b class="num">${n}</b></div>${logo(o.id)}<div><div class="opp"><span>${prep(g)}</span> ${o.rank?`<sup>${o.rank}</sup>`:''}${esc(o.name)}</div><div class="sub">${esc(where)}</div></div><div class="res">${res}</div></a>`;
 }
 const backTo=l=>'<button class="back in" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>'+l+'</button>';
 const head=(t,s,mark=logo(DUKE,''))=>`<header class="top"><div><h1>${t}</h1>${s?`<p>${esc(s)}</p>`:''}</div>${mark}</header>`;
@@ -190,7 +191,7 @@ const screens={
     let h=head('Duke MBB',withConf(s.record,acc.find(t=>t.id===DUKE)?.conf),(rank?`<b class="rk num">No. ${rank}</b>`:'')+logo(DUKE,''));
     if(main){
       const g={...main,...full,tv:main.tv||full.tv};
-      h+=`<a class="hero" href="#game-${g.id}" style="${grad(g)}"><div class="st">${statusLine(g)}</div>${scoreFace(g)}</a>`;
+      h+=`<a class="hero" href="#game-${g.id}" style="${grad(g)}"><div class="st">${g.state==='pre'&&atHome(g)?`<span class="hm">${statusLine(g)}</span>`:statusLine(g)}</div>${scoreFace(g)}</a>`;
     } else h+='<p class="note">The new schedule isn’t out yet.</p>';
     const up=G.filter(g=>g.state==='pre'&&g!==main).slice(0,3);
     if(last&&last!==main) h+=`<section><div class="sh"><h2>Last game</h2></div><div class="rows">${row(last)}</div></section>`;
